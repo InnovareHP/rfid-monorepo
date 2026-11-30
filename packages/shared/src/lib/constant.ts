@@ -223,3 +223,35 @@ export const touchpointLabel = (touchpoint: string) =>
 // not a Field row, so it rides Form.fieldMappings under this sentinel id.
 // Unrelated to RECORD_NAME_FIELD in apps/fe, which keys the internal create form.
 export const FORM_RECORD_NAME_FIELD_ID = "record_name";
+
+// Csv headers of the liaison report exports, shared so the export picker lists exactly what the API writes.
+export const MILEAGE_EXPORT_HEADERS = [
+  "Date",
+  "Destination",
+  "Counties Marketed",
+  "Beginning Mileage",
+  "Ending Mileage",
+  "Total Miles",
+  "Rate Type",
+  "Rate Per Mile",
+  "Reimbursement",
+];
+
+export const MARKETING_EXPORT_HEADERS = [
+  "Date",
+  "Liaison",
+  "Facility",
+  "Touchpoints",
+  "Talked To",
+  "Reason For Visit",
+  "Notes",
+];
+
+export const EXPENSE_EXPORT_HEADERS = [
+  "Date",
+  "Liaison",
+  "Amount",
+  "Description",
+  "Notes",
+  "Receipt",
+];

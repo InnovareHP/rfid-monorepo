@@ -2,6 +2,7 @@ import {
   ExportCsvButton,
   type ExportRange,
 } from "@/components/export-csv-button";
+import { useBoardExportColumns } from "@/hooks/use-board-export-columns";
 import { KanbanSettingsDialog } from "@/components/kanban/kanban-settings-dialog";
 import KanbanView from "@/components/kanban/kanban-view";
 import { PageHeader } from "@/components/page-header";
@@ -210,6 +211,8 @@ export default function ReferralListPage() {
   const handleDeleteReferrals = (columnIds: string[]) =>
     deleteReferralMutation.mutateAsync(columnIds);
 
+  const exportColumns = useBoardExportColumns("REFERRAL");
+
   const handleExportCSV = async (range: ExportRange) => {
     if (rows.length === 0) {
       toast.error("No leads available to export.");
@@ -217,7 +220,12 @@ export default function ReferralListPage() {
     }
 
     const { blob, filename } = await exportBoardCsv(
-      { ...filterMeta, boardDateFrom: range.from, boardDateTo: range.to },
+      {
+        ...filterMeta,
+        boardDateFrom: range.from,
+        boardDateTo: range.to,
+        columns: range.columns,
+      },
       "REFERRAL"
     );
 
@@ -319,6 +327,7 @@ export default function ReferralListPage() {
           <CreateColumnModal isReferral={true} />
           <ExportCsvButton
             onExport={handleExportCSV}
+            columns={exportColumns}
             className="flex items-center gap-2"
           />
         </PageHeader>

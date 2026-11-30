@@ -1586,6 +1586,7 @@ export class BoardService {
         moduleId: scopedModuleId,
         isDeleted: false,
       },
+      orderBy: { fieldOrder: "asc" },
       select: {
         id: true,
         fieldName: true,

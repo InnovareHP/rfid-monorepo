@@ -180,6 +180,34 @@ describe("BoardExportService", () => {
     expect(last.hasMore).toBe(false);
   });
 
+  it("writes only the picked columns in server order", async () => {
+    getAllBoards.mockResolvedValue({
+      data: [{ recordName: "Acme", assignedTo: "u1", Stage: "New", City: "X" }],
+      columns: [{ name: "Stage" }, { name: "City" }],
+    });
+
+    const { csv } = await service().exportCsv(
+      "org_a",
+      { moduleType: "LEAD", columns: ["City", "Lead", "Unknown"] },
+      actor
+    );
+
+    expect(lines(csv)).toEqual(["Lead,City", "Acme,X"]);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects a selection with no known column", async () => {
+    getAllBoards.mockResolvedValue({ data: [], columns: [] });
+
+    await expect(
+      service().exportCsv(
+        "org_a",
+        { moduleType: "LEAD", columns: ["Unknown"] },
+        actor
+      )
+    ).rejects.toThrow("No known columns selected");
+  });
+
   it("rejects a module the organization does not own", async () => {
     moduleFindFirst.mockResolvedValue(null);
 

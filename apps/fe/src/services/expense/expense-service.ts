@@ -1,5 +1,9 @@
 import { axiosClient } from "@/lib/axios-client";
-import { requestCsv } from "@/lib/helper/csv-download";
+import {
+  columnsParam,
+  requestCsv,
+  type ExportRange,
+} from "@/lib/helper/csv-download";
 
 export const getExpenseLogs = async (filters?: any) => {
   const response = await axiosClient.get("/api/liaison/expense", {
@@ -44,8 +48,12 @@ export const exportExpenseLogs = async (filters?: any) => {
   window.URL.revokeObjectURL(url);
 };
 
-export const exportExpenseCsv = async (range: { from?: string; to?: string }) =>
-  requestCsv("/api/liaison/expense/export/csv", range, "expense-report.csv");
+export const exportExpenseCsv = async (range: ExportRange) =>
+  requestCsv(
+    "/api/liaison/expense/export/csv",
+    { ...range, columns: columnsParam(range.columns) },
+    "expense-report.csv"
+  );
 
 export const createExpenseLog = async (data: any) => {
   const response = await axiosClient.post("/api/liaison/expense", {

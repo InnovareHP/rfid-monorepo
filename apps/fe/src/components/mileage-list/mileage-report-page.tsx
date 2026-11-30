@@ -9,7 +9,7 @@ import {
   getMileageLogs,
 } from "@/services/mileage/mileage-service";
 import type { MileageLogRow } from "@dashboard/shared";
-import { formatDateTime } from "@dashboard/shared";
+import { formatDateTime, MILEAGE_EXPORT_HEADERS } from "@dashboard/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -120,6 +120,7 @@ export default function MileageReportPage() {
 
           <ExportCsvButton
             onExport={handleExportCSV}
+            columns={MILEAGE_EXPORT_HEADERS}
             className="bg-brand text-brand-foreground hover:bg-brand/90"
           />
         </div>

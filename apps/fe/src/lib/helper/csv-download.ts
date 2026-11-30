@@ -20,3 +20,9 @@ export const requestCsv = async (
     filename: match?.[1] ?? fallbackName,
   };
 };
+
+// A field name may hold a comma, so the picked columns travel as one JSON array.
+export const columnsParam = (columns?: string[]) =>
+  columns ? JSON.stringify(columns) : undefined;
+
+export type ExportRange = { from?: string; to?: string; columns?: string[] };

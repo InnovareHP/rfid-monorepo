@@ -1,4 +1,9 @@
-import { touchpointLabel } from "@dashboard/shared";
+import {
+  EXPENSE_EXPORT_HEADERS,
+  MARKETING_EXPORT_HEADERS,
+  MILEAGE_EXPORT_HEADERS,
+  touchpointLabel,
+} from "@dashboard/shared";
 import { Injectable } from "@nestjs/common";
 import { AuditService } from "../../lib/audit/audit.service";
 import {
@@ -6,6 +11,7 @@ import {
   csvFilename,
   EXPORT_ROW_LIMIT,
   exportWindow,
+  pickHeaders,
 } from "../../lib/documents/csv";
 import { LiaisonService } from "./liaison.service";
 
@@ -17,7 +23,7 @@ export type ExportActor = {
   ip: string | null;
 };
 
-export type ExportRange = { from?: string; to?: string };
+export type ExportRange = { from?: string; to?: string; columns?: string[] };
 
 const isoDate = (value: Date | string) =>
   (value instanceof Date ? value.toISOString() : value)
@@ -49,18 +55,6 @@ export class LiaisonExportService {
       actor.organizationId
     );
 
-    const headers = [
-      "Date",
-      "Destination",
-      "Counties Marketed",
-      "Beginning Mileage",
-      "Ending Mileage",
-      "Total Miles",
-      "Rate Type",
-      "Rate Per Mile",
-      "Reimbursement",
-    ];
-
     const rows = data.map((row) => ({
       Date: isoDate(row.createdAt),
       Destination: row.destination,
@@ -73,7 +67,14 @@ export class LiaisonExportService {
       Reimbursement: row.reimbursementAmount,
     }));
 
-    return this.file("mileage", "Mileage_Report", headers, rows, actor, range);
+    return this.file(
+      "mileage",
+      "Mileage_Report",
+      MILEAGE_EXPORT_HEADERS,
+      rows,
+      actor,
+      range
+    );
   }
 
   async exportMarketingCsv(actor: ExportActor, range: ExportRange) {
@@ -91,16 +92,6 @@ export class LiaisonExportService {
       actor.organizationId
     );
 
-    const headers = [
-      "Date",
-      "Liaison",
-      "Facility",
-      "Touchpoints",
-      "Talked To",
-      "Reason For Visit",
-      "Notes",
-    ];
-
     const rows = data.map((row) => ({
       Date: isoDate(row.createdAt),
       Liaison: row.liaisonName ?? "",
@@ -114,7 +105,7 @@ export class LiaisonExportService {
     return this.file(
       "marketing",
       "Marketing_Report",
-      headers,
+      MARKETING_EXPORT_HEADERS,
       rows,
       actor,
       range
@@ -136,15 +127,6 @@ export class LiaisonExportService {
       actor.organizationId
     );
 
-    const headers = [
-      "Date",
-      "Liaison",
-      "Amount",
-      "Description",
-      "Notes",
-      "Receipt",
-    ];
-
     // The receipt is a direct file url, so the sheet says whether one exists
     // rather than handing every reader a link to it.
     const rows = data.map((row) => ({
@@ -156,7 +138,14 @@ export class LiaisonExportService {
       Receipt: row.imageUrl ? "Yes" : "No",
     }));
 
-    return this.file("expense", "Expense_Report", headers, rows, actor, range);
+    return this.file(
+      "expense",
+      "Expense_Report",
+      EXPENSE_EXPORT_HEADERS,
+      rows,
+      actor,
+      range
+    );
   }
 
   private async file(
@@ -167,6 +156,8 @@ export class LiaisonExportService {
     actor: ExportActor,
     range: ExportRange
   ) {
+    const picked = pickHeaders(headers, range.columns);
+
     await this.audit.record({
       actorUserId: actor.userId,
       actorOrgId: actor.organizationId,
@@ -183,9 +174,10 @@ export class LiaisonExportService {
         from: range.from ?? null,
         to: range.to ?? null,
         scope: actor.memberId ? "own" : "organization",
+        columns: picked,
       },
     });
 
-    return { csv: csvFile(headers, rows), filename: csvFilename(prefix) };
+    return { csv: csvFile(picked, rows), filename: csvFilename(prefix) };
   }
 }

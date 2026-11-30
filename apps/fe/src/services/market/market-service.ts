@@ -1,5 +1,9 @@
 import { axiosClient } from "@/lib/axios-client";
-import { requestCsv } from "@/lib/helper/csv-download";
+import {
+  columnsParam,
+  requestCsv,
+  type ExportRange,
+} from "@/lib/helper/csv-download";
 import type {
   AccountManagerRow,
   MarketingLogRow,
@@ -32,11 +36,12 @@ export const getMarketLogs = async (
 
 // Server assembles the csv so the export lands as one audited event rather
 // than as a burst of page reads.
-export const exportMarketingCsv = async (range: {
-  from?: string;
-  to?: string;
-}) =>
-  requestCsv("/api/liaison/marketing/export", range, "marketing-report.csv");
+export const exportMarketingCsv = async (range: ExportRange) =>
+  requestCsv(
+    "/api/liaison/marketing/export",
+    { ...range, columns: columnsParam(range.columns) },
+    "marketing-report.csv"
+  );
 
 export const createMarketLog = async (data: any) => {
   const response = await axiosClient.post("/api/liaison/marketing", {

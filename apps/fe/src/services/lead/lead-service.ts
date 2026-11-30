@@ -1,4 +1,5 @@
 import { axiosClient } from "@/lib/axios-client";
+import { columnsParam } from "@/lib/helper/csv-download";
 import type {
   BoardStats,
   LeadAnalyze,
@@ -58,6 +59,7 @@ export const exportBoardCsv = async (
       params: {
         ...filters,
         filter: JSON.stringify(filters.filter ?? {}),
+        columns: columnsParam(filters.columns),
         moduleType,
         page,
         limit: EXPORT_PAGE_SIZE,
@@ -81,6 +83,16 @@ export const exportBoardCsv = async (
     }),
     filename,
   };
+};
+
+export const getBoardExportColumns = async (
+  moduleType: string
+): Promise<string[]> => {
+  const response = await axiosClient.get("/api/boards/export/columns", {
+    params: { moduleType },
+  });
+
+  return response.data;
 };
 
 export const getBoardStats = async (

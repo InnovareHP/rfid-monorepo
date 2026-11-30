@@ -8,6 +8,7 @@ import {
   RequirePermission,
 } from "../../guard/permission/permission.guard";
 import { SubscriptionGuard } from "../../guard/subscription/subscription.guard";
+import { parseColumns } from "../../lib/documents/csv";
 import { toSafeError } from "../../lib/errors/safe-error";
 import { clientIp } from "../../lib/http/client-ip";
 import { BoardExportService } from "./board-export.service";
@@ -26,6 +27,22 @@ export class BoardExportController {
   constructor(private readonly exportService: BoardExportService) {}
 
   @RequirePermission({ record: ["read"] })
+  @Get("columns")
+  async exportColumns(
+    @Session() session: MemberSession,
+    @Query("moduleType") moduleType?: string
+  ) {
+    try {
+      return await this.exportService.exportColumns(
+        session.session.activeOrganizationId,
+        moduleType ?? "LEAD"
+      );
+    } catch (error) {
+      throw toSafeError(error, "boards.export.exportColumns");
+    }
+  }
+
+  @RequirePermission({ record: ["read"] })
   @Get("/")
   async exportCsv(
     @Session() session: MemberSession,
@@ -38,7 +55,8 @@ export class BoardExportController {
     @Query("sortBy") sortBy?: string,
     @Query("sortOrder") sortOrder?: "asc" | "desc",
     @Query("page") page?: string,
-    @Query("limit") limit?: string
+    @Query("limit") limit?: string,
+    @Query("columns") columns?: string
   ) {
     try {
       // One page of csv text per call; the client loops until hasMore is false.
@@ -54,6 +72,7 @@ export class BoardExportController {
           sortOrder,
           page: page ? Number(page) : 1,
           limit: limit ? Number(limit) : undefined,
+          columns: parseColumns(columns),
         },
         {
           userId: session.user.id,

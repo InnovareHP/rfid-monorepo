@@ -11,7 +11,7 @@ import {
   getExpenseLogs,
 } from "@/services/expense/expense-service";
 import { downloadCSVBlob } from "@/lib/fe-helpers";
-import { formatDateTime } from "@dashboard/shared";
+import { EXPENSE_EXPORT_HEADERS, formatDateTime } from "@dashboard/shared";
 import { Button } from "@dashboard/ui/components/button";
 import { ReceiptViewer } from "@dashboard/ui/components/receipt-viewer";
 import { useQuery } from "@tanstack/react-query";
@@ -134,6 +134,7 @@ export default function ExpenseReportPage() {
           <div className="flex gap-2">
             <ExportCsvButton
               onExport={handleExportCSV}
+              columns={EXPENSE_EXPORT_HEADERS}
               className="bg-brand text-brand-foreground hover:bg-brand/90"
             />
 

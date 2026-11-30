@@ -5,6 +5,7 @@ import {
   csvRows,
   EXPORT_PAGE_LIMIT,
   EXPORT_ROW_LIMIT,
+  pickHeaders,
 } from "../../lib/documents/csv";
 import { prisma } from "../../lib/prisma/prisma";
 import { BoardService } from "./board.service";
@@ -19,6 +20,7 @@ export interface ExportRequest {
   filter?: unknown;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+  columns?: string[];
 }
 
 @Injectable()
@@ -40,16 +42,7 @@ export class BoardExportService {
   }> {
     // Every module exports, so the name column is headed by whatever this
     // organization calls one of its records rather than a hardcoded label.
-    const board = await prisma.module.findFirst({
-      where: { key: request.moduleType, organizationId },
-      select: { key: true, label: true, labelSingular: true },
-    });
-
-    if (!board) {
-      throw new NotFoundException(
-        `No module "${request.moduleType}" for the active organization`
-      );
-    }
+    const board = await this.findModule(organizationId, request.moduleType);
 
     const page = Math.max(1, Number(request.page ?? 1));
     const limit = Math.min(
@@ -67,25 +60,17 @@ export class BoardExportService {
     const columns: { name: string }[] = result.columns ?? [];
     const total: number = result.pagination?.count ?? data.length;
 
-    const nameHeader = board.labelSingular;
-    // Only the master list renders an Account Manager column, so no other
-    // module exports one the board itself does not have.
-    const assigneeHeader = board.key === "LEAD" ? "Account Manager" : null;
-
-    // A module can own a field named the same as its own label (REFERRAL has a
-    // "Facility" field), and a duplicated header would drop one of the two.
-    const headers = [
+    const {
       nameHeader,
-      ...(assigneeHeader ? [assigneeHeader] : []),
-      ...columns
-        .filter((c) => c.name !== "History")
-        .map((c) => c.name)
-        .filter((name) => name !== nameHeader && name !== assigneeHeader),
-    ];
+      assigneeHeader,
+      headers: allHeaders,
+    } = this.buildHeaders(board, columns);
+    const headers = pickHeaders(allHeaders, request.columns);
 
-    const names = assigneeHeader
-      ? await this.memberNames(organizationId)
-      : null;
+    const names =
+      assigneeHeader && headers.includes(assigneeHeader)
+        ? await this.memberNames(organizationId)
+        : null;
 
     const rows = data.map((row) => {
       const out: Record<string, unknown> = {};
@@ -125,6 +110,7 @@ export class BoardExportService {
         boardDateFrom: request.boardDateFrom ?? null,
         boardDateTo: request.boardDateTo ?? null,
         search: request.search ? "[redacted]" : null,
+        columns: headers,
       },
     });
 
@@ -138,6 +124,58 @@ export class BoardExportService {
       filename: `${prefix}_${stamp}.csv`,
       hasMore: page * limit < Math.min(total, EXPORT_ROW_LIMIT),
     };
+  }
+
+  // The headers a full export would write, which the export picker offers as choices.
+  async exportColumns(
+    organizationId: string,
+    moduleType: string
+  ): Promise<string[]> {
+    const board = await this.findModule(organizationId, moduleType);
+    const columns = await this.boardService.getColumns(
+      organizationId,
+      moduleType
+    );
+
+    return this.buildHeaders(board, columns).headers;
+  }
+
+  private async findModule(organizationId: string, moduleType: string) {
+    const board = await prisma.module.findFirst({
+      where: { key: moduleType, organizationId },
+      select: { key: true, label: true, labelSingular: true },
+    });
+
+    if (!board) {
+      throw new NotFoundException(
+        `No module "${moduleType}" for the active organization`
+      );
+    }
+
+    return board;
+  }
+
+  private buildHeaders(
+    board: { key: string; labelSingular: string },
+    columns: { name: string }[]
+  ) {
+    const nameHeader = board.labelSingular;
+    // Only the master list renders an Account Manager column, so no other
+    // module exports one the board itself does not have.
+    const assigneeHeader = board.key === "LEAD" ? "Account Manager" : null;
+
+    // A module can own a field named the same as its own label (REFERRAL has a
+    // "Facility" field), and a duplicated header would drop one of the two.
+    const headers = [
+      nameHeader,
+      ...(assigneeHeader ? [assigneeHeader] : []),
+      ...columns
+        .filter((c) => c.name !== "History")
+        .map((c) => c.name)
+        .filter((name) => name !== nameHeader && name !== assigneeHeader),
+    ];
+
+    return { nameHeader, assigneeHeader, headers };
   }
 
   // assigned_to holds a user id, and the frontend resolved it through the same

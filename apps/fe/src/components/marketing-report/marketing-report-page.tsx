@@ -13,7 +13,11 @@ import type {
   MarketingReportRow,
   MarketingTouchpointBreakdown,
 } from "@dashboard/shared";
-import { formatDateTime, touchpointLabel } from "@dashboard/shared";
+import {
+  formatDateTime,
+  MARKETING_EXPORT_HEADERS,
+  touchpointLabel,
+} from "@dashboard/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -150,6 +154,7 @@ export default function MarketingReportPage() {
 
           <ExportCsvButton
             onExport={handleExportCSV}
+            columns={MARKETING_EXPORT_HEADERS}
             className="bg-brand text-brand-foreground hover:bg-brand/90"
           />
         </div>

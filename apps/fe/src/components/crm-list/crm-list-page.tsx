@@ -9,6 +9,7 @@ import {
   ExportCsvButton,
   type ExportRange,
 } from "@/components/export-csv-button";
+import { useBoardExportColumns } from "@/hooks/use-board-export-columns";
 import { downloadCSVBlob } from "@/lib/fe-helpers";
 import { exportBoardCsv } from "@/services/lead/lead-service";
 import { useColumnOrder } from "@/hooks/use-column-order";
@@ -207,6 +208,8 @@ export default function CrmListPage({
   // Server side like the lead and referral boards: the client only ever held
   // the current page, and it wrote the name and assignee columns from keys the
   // rows do not carry, so both came out blank.
+  const exportColumns = useBoardExportColumns(moduleType);
+
   const handleExportCSV = async (range: ExportRange) => {
     if (rows.length === 0) {
       toast.error("No records available to export.");
@@ -214,7 +217,12 @@ export default function CrmListPage({
     }
 
     const { blob, filename } = await exportBoardCsv(
-      { ...filterMeta, boardDateFrom: range.from, boardDateTo: range.to },
+      {
+        ...filterMeta,
+        boardDateFrom: range.from,
+        boardDateTo: range.to,
+        columns: range.columns,
+      },
       moduleType
     );
 
@@ -263,6 +271,7 @@ export default function CrmListPage({
           <ExportCsvButton
             variant="outline"
             onExport={handleExportCSV}
+            columns={exportColumns}
             className="flex items-center gap-2 hover:text-primary transition-colors"
           />
           <ColumnFilter tableColumns={tableColumns as any} />

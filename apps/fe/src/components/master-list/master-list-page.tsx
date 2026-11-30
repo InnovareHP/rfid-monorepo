@@ -2,6 +2,7 @@ import {
   ExportCsvButton,
   type ExportRange,
 } from "@/components/export-csv-button";
+import { useBoardExportColumns } from "@/hooks/use-board-export-columns";
 import { generateLeadColumns } from "@/components/master-list/master-list-column";
 import { PageHeader } from "@/components/page-header";
 import { CreateColumnModal } from "@/components/reusable-table/create-column";
@@ -224,6 +225,8 @@ export default function MasterListPage() {
   const handleDeleteLeads = (columnIds: string[]) =>
     deleteLeadMutation.mutateAsync(columnIds);
 
+  const exportColumns = useBoardExportColumns("LEAD");
+
   const handleExportCSV = async (range: ExportRange) => {
     if (rows.length === 0) {
       toast.error("No facilities available to export.");
@@ -231,7 +234,12 @@ export default function MasterListPage() {
     }
 
     const { blob, filename } = await exportBoardCsv(
-      { ...filterMeta, boardDateFrom: range.from, boardDateTo: range.to },
+      {
+        ...filterMeta,
+        boardDateFrom: range.from,
+        boardDateTo: range.to,
+        columns: range.columns,
+      },
       "LEAD"
     );
 
@@ -361,6 +369,7 @@ export default function MasterListPage() {
           <CreateColumnModal />
           <ExportCsvButton
             onExport={handleExportCSV}
+            columns={exportColumns}
             className="flex items-center gap-2"
           />
         </PageHeader>

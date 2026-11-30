@@ -1,3 +1,6 @@
+import { BadRequestException } from "@nestjs/common";
+import { z } from "zod";
+
 // One csv writer for every server side export. Matches papaparse defaults,
 // which produced these files while the browser assembled them: CRLF rows, and
 // a field quoted only when it contains a delimiter, a quote or a newline.
@@ -82,3 +85,25 @@ export const exportWindow = (from?: string, to?: string) => {
 
 export const csvFilename = (prefix: string) =>
   `${prefix}_${new Date().toISOString().split("T")[0]}.csv`;
+
+const ColumnsSchema = z.array(z.string().max(200)).max(500);
+
+// The export picker sends its chosen headers as a JSON array, since a field name may hold a comma.
+export const parseColumns = (raw?: string): string[] | undefined => {
+  if (!raw) return undefined;
+  try {
+    return ColumnsSchema.parse(JSON.parse(raw));
+  } catch {
+    throw new BadRequestException("Invalid columns");
+  }
+};
+
+// Keeps the server's header order and drops any name the export does not write.
+export const pickHeaders = (all: string[], requested?: string[]): string[] => {
+  if (!requested?.length) return all;
+  const wanted = new Set(requested);
+  const picked = all.filter((header) => wanted.has(header));
+  if (picked.length === 0)
+    throw new BadRequestException("No known columns selected");
+  return picked;
+};

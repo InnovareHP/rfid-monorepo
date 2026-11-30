@@ -30,6 +30,7 @@ import {
 import type { Request } from "express";
 import { Response } from "express";
 import { AuditService } from "../../lib/audit/audit.service";
+import { parseColumns } from "../../lib/documents/csv";
 import { clientIp } from "../../lib/http/client-ip";
 import { LiaisonExportService } from "./liaison-export.service";
 import {
@@ -113,12 +114,13 @@ export class LiaisonController {
     @Req() req: Request,
     @Res() res: Response,
     @Query("from") from?: string,
-    @Query("to") to?: string
+    @Query("to") to?: string,
+    @Query("columns") columns?: string
   ) {
     try {
       const file = await this.exportService.exportMileageCsv(
         this.exportActor(session, req),
-        { from, to }
+        { from, to, columns: parseColumns(columns) }
       );
 
       this.sendCsv(res, file);
@@ -135,12 +137,13 @@ export class LiaisonController {
     @Req() req: Request,
     @Res() res: Response,
     @Query("from") from?: string,
-    @Query("to") to?: string
+    @Query("to") to?: string,
+    @Query("columns") columns?: string
   ) {
     try {
       const file = await this.exportService.exportMarketingCsv(
         this.exportActor(session, req),
-        { from, to }
+        { from, to, columns: parseColumns(columns) }
       );
 
       this.sendCsv(res, file);
@@ -157,12 +160,13 @@ export class LiaisonController {
     @Req() req: Request,
     @Res() res: Response,
     @Query("from") from?: string,
-    @Query("to") to?: string
+    @Query("to") to?: string,
+    @Query("columns") columns?: string
   ) {
     try {
       const file = await this.exportService.exportExpenseCsv(
         this.exportActor(session, req),
-        { from, to }
+        { from, to, columns: parseColumns(columns) }
       );
 
       this.sendCsv(res, file);
