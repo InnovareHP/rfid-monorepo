@@ -20,6 +20,7 @@ import { AdminAction, AgreementKind, Prisma } from "@prisma/client";
 import { invalidateSubscriptionCache } from "src/guard/subscription/subscription.guard";
 import { invalidateOrganizationSessionContext } from "src/lib/auth/session-context";
 import { auth } from "src/lib/auth/auth";
+import { hashCredentialPassword } from "src/lib/auth/password-hash";
 import { createAdminSignInLink } from "src/lib/auth/admin-sign-in-link";
 import { renderEmailHtml } from "src/lib/aws/ses";
 import { emailQueue } from "src/lib/queue/email-queue";
@@ -148,8 +149,7 @@ export class UserService {
     };
 
     // Better Auth's configured hasher, so sign-in verifies the same way.
-    const { password: passwordCtx } = await auth.$context;
-    const hashed = await passwordCtx.hash(password);
+    const hashed = await hashCredentialPassword(password);
 
     const user = await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({

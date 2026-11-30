@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { appConfig } from "../../config/app-config";
-import { auth } from "../../lib/auth/auth";
+import { hashCredentialPassword } from "../../lib/auth/password-hash";
 import {
   consumeEnrollmentClaim,
   createRecoveryClaim,
@@ -108,8 +108,7 @@ export class RegistrationService {
 
     // Better Auth's configured hasher, so sign-in verifies the same way and a
     // custom hash option would be honoured here too.
-    const { password: passwordCtx } = await auth.$context;
-    const hashed = await passwordCtx.hash(password);
+    const hashed = await hashCredentialPassword(password);
 
     // Ids and timestamps come from the column defaults.
     await prisma.$transaction(async (tx) => {
