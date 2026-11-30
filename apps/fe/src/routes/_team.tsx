@@ -1,5 +1,6 @@
 // routes/_team/$team/route.tsx
 
+import { AircallProvider } from "@/components/aircall/aircall-provider";
 import { SubscriptionBanner } from "@/components/billing/subscription-banner";
 import { WriteAccessProvider } from "@/components/write-gate";
 import { NotificationBell } from "@/components/notification/notification-bell";
@@ -158,7 +159,9 @@ function TeamLayout() {
 
         <div className="flex-1 overflow-auto">
           <WriteAccessProvider canWrite={access === "full"}>
-            <Outlet />
+            <AircallProvider>
+              <Outlet />
+            </AircallProvider>
           </WriteAccessProvider>
         </div>
       </SidebarInset>

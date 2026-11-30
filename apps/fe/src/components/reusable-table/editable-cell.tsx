@@ -59,6 +59,7 @@ import { toast } from "sonner";
 import { MasterListView } from "../master-list/master-list-view";
 import { ContactTooltipForm } from "../master-list/person-cell";
 import { AttachmentCell } from "./attachment-cell";
+import { PhoneCallButton } from "./phone-call-button";
 import LocationCell, { type AddressComponents } from "./location-cell";
 import { StatusSelect } from "./status-action";
 
@@ -1271,6 +1272,7 @@ export const EditableCell = memo(function EditableCell({
         {isUpdating && (
           <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
         )}
+        <PhoneCallButton phone={val} />
       </div>
     );
   }

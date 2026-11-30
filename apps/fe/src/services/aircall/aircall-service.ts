@@ -61,3 +61,13 @@ export const linkAircallUser = async (data: {
   const response = await axiosClient.put("/api/aircall/links", data);
   return response.data as { userId: string; aircallUserId: number | null };
 };
+
+export interface AircallMe {
+  connected: boolean;
+  aircallUserId: number | null;
+}
+
+export const getAircallMe = async () => {
+  const response = await axiosClient.get("/api/aircall/me");
+  return response.data as AircallMe;
+};

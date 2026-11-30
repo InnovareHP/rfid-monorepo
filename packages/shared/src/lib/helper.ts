@@ -209,6 +209,15 @@ export const formatHours = (h: number | null | undefined): string => {
   return rem > 0 ? `${days}d ${rem}h` : `${days}d`;
 };
 
+// Stored phones are US-formatted, so a bare 10-digit number is read as +1.
+export const toE164 = (phone: string): string | null => {
+  const digits = phone.replace(/\D/g, "");
+  if (phone.trim().startsWith("+") && digits.length >= 8) return `+${digits}`;
+  if (digits.length === 10) return `+1${digits}`;
+  if (digits.length === 11 && digits.startsWith("1")) return `+${digits}`;
+  return null;
+};
+
 export const formatPhoneNumber = (
   phoneNumberString: string | number
 ): string => {

@@ -32,6 +32,7 @@
     "@tanstack/react-router": "^1.130.2",
     "@tanstack/react-router-devtools": "^1.131.5",
     "@tanstack/react-table": "^8.21.3",
+    "aircall-everywhere": "2.0.6",
     "axios": "^1.20.0",
     "better-auth": "^1.6.25",
     "canvas-confetti": "^1.9.4",
