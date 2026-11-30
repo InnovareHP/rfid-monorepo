@@ -35,6 +35,7 @@ export interface AircallCall {
   duration: number;
   recording: string | null;
   user: { id: number } | null;
+  number: { live_recording_activated: boolean } | null;
 }
 
 interface Page {

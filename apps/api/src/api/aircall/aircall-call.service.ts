@@ -284,12 +284,27 @@ export class AircallCallService {
     }
 
     const answered = call.answered_at !== null;
-    const recordingPending = answered && call.recording === null;
-    if (call.status !== "done" || (recordingPending && !isLastAttempt)) {
+    if (call.status !== "done") {
       if (isLastAttempt) {
-        return fail(`Aircall call ${call.id} was not final after all retries`);
+        return fail(
+          `Aircall call ${call.id} was still "${call.status}" after all retries`
+        );
       }
-      throw new CallNotReadyError(`Aircall call ${call.id} is not final yet`);
+      throw new CallNotReadyError(
+        `Aircall call ${call.id} is still "${call.status}" in Aircall`
+      );
+    }
+
+    // Only a consented, answered call on a recording line is worth waiting for.
+    const awaitingRecording =
+      callLog.consent === CallConsent.GRANTED &&
+      answered &&
+      call.number?.live_recording_activated !== false &&
+      call.recording === null;
+    if (awaitingRecording && !isLastAttempt) {
+      throw new CallNotReadyError(
+        `Aircall call ${call.id} has no recording link yet`
+      );
     }
 
     let recordingKey: string | null = null;
