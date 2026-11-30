@@ -6,6 +6,7 @@ import {
   CONTRACT_UNPAID_STATUS,
   OnboardingStreamEvent,
   resolveEntitlement,
+  isOrgFeatureFlag,
   ROLES,
   toSlug,
   type SubscriptionLike,
@@ -34,7 +35,11 @@ import { stripe } from "src/lib/stripe/stripe";
 import { v4 as uuidv4 } from "uuid";
 import { appConfig } from "src/config/app-config";
 import { MemberWelcomeEmail } from "src/react-email/member-welcome-email";
-import { AdminEntitlementData, CreateAdminUserData } from "./dto/user.dto";
+import {
+  AdminEntitlementData,
+  AdminFeatureFlagData,
+  CreateAdminUserData,
+} from "./dto/user.dto";
 import { OnboardingDto } from "./dto/user.schema";
 
 // Whole dollars unless the contract has cents, which most do not.
@@ -758,6 +763,7 @@ export class UserService {
         baaVersion: true,
         retentionDays: true,
         stripeCustomerId: true,
+        featureFlags: true,
         members: {
           select: {
             id: true,
@@ -812,6 +818,7 @@ export class UserService {
       createdAt: org.createdAt.toISOString(),
       metadata: org.metadata,
       stripeCustomerId: org.stripeCustomerId,
+      featureFlags: org.featureFlags.filter(isOrgFeatureFlag),
       compliance: {
         hipaaEnabled: org.hipaaEnabled,
         baaAcceptedAt: org.baaAcceptedAt?.toISOString() ?? null,
@@ -872,6 +879,45 @@ export class UserService {
           }
         : null,
     };
+  }
+
+  // Flags are read per request by FeatureFlagGuard, so there is no cache to clear.
+  async setAdminOrganizationFeatureFlag(
+    adminId: string,
+    adminName: string,
+    orgId: string,
+    { flag, enabled }: AdminFeatureFlagData
+  ) {
+    const organization = await runUnscoped(() =>
+      prisma.organization.findUnique({
+        where: { id: orgId },
+        select: { name: true, featureFlags: true },
+      })
+    );
+    if (!organization) throw new NotFoundException("Organization not found");
+
+    const others = organization.featureFlags.filter((f) => f !== flag);
+    const featureFlags = enabled ? [...others, flag] : others;
+
+    await runUnscoped(() =>
+      prisma.organization.update({
+        where: { id: orgId },
+        data: { featureFlags },
+      })
+    );
+
+    await prisma.adminActivityLog.create({
+      data: {
+        adminId,
+        adminName,
+        action: AdminAction.SET_FEATURE_FLAG,
+        targetOrgId: orgId,
+        targetName: organization.name,
+        details: `${enabled ? "Enabled" : "Disabled"} ${flag}`,
+      },
+    });
+
+    return { featureFlags: featureFlags.filter(isOrgFeatureFlag) };
   }
 
   // Grants or clears a negotiated contract. The Redis entitlement cache is

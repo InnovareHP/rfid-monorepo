@@ -15,6 +15,10 @@ import {
 } from "@nestjs/common";
 import { AuthGuard, Session } from "@thallesp/nestjs-better-auth";
 import { EntitlementGuard } from "../../guard/entitlement/entitlement.guard";
+import {
+  FeatureFlagGuard,
+  RequireFeatureFlag,
+} from "../../guard/feature-flag/feature-flag.guard";
 import { HipaaGuard } from "../../guard/hipaa/hipaa.guard";
 import {
   PermissionGuard,
@@ -36,7 +40,8 @@ import {
   SubscriptionGuard,
   PermissionGuard,
   EntitlementGuard,
-  HipaaGuard
+  HipaaGuard,
+  FeatureFlagGuard
 )
 export class AircallController {
   constructor(
@@ -67,6 +72,7 @@ export class AircallController {
   }
 
   @RequirePermission({ field: ["configure"] })
+  @RequireFeatureFlag("aircall")
   @Put("integration")
   connect(@Body() dto: ConnectAircallDto, @Session() session: MemberSession) {
     this.assertAdmin(session);
@@ -74,6 +80,7 @@ export class AircallController {
   }
 
   @RequirePermission({ field: ["configure"] })
+  @RequireFeatureFlag("aircall")
   @Delete("integration")
   disconnect(@Session() session: MemberSession) {
     this.assertAdmin(session);
@@ -81,6 +88,7 @@ export class AircallController {
   }
 
   @RequirePermission({ field: ["configure"] })
+  @RequireFeatureFlag("aircall")
   @Get("users")
   users(@Session() session: MemberSession) {
     this.assertAdmin(session);
@@ -88,6 +96,7 @@ export class AircallController {
   }
 
   @RequirePermission({ field: ["configure"] })
+  @RequireFeatureFlag("aircall")
   @Put("links")
   link(@Body() dto: LinkAircallUserDto, @Session() session: MemberSession) {
     this.assertAdmin(session);
@@ -108,6 +117,7 @@ export class AircallController {
   }
 
   @RequirePermission({ outreach: ["read"] })
+  @RequireFeatureFlag("aircall")
   @Get("match")
   match(@Query() query: MatchCallDto, @Session() session: MemberSession) {
     return this.callService.matchRecords(
@@ -117,6 +127,7 @@ export class AircallController {
   }
 
   @RequirePermission({ outreach: ["create"] })
+  @RequireFeatureFlag("aircall")
   @Post("calls/:callId")
   decide(
     @Param("callId") callId: string,
@@ -135,6 +146,7 @@ export class AircallController {
   }
 
   @RequirePermission({ outreach: ["read"] })
+  @RequireFeatureFlag("aircall")
   @Get("activities/:activityId/recording")
   @Redirect()
   async recording(

@@ -1,5 +1,8 @@
 import { authClient, type AdminRole } from "@/lib/auth-client";
-import type { AdminUserCreateStreamEvent } from "@dashboard/shared";
+import type {
+  AdminUserCreateStreamEvent,
+  OrgFeatureFlag,
+} from "@dashboard/shared";
 import { axiosClient } from "@/lib/axios-client";
 
 // ─── User Types ─────────────────────────────────────────────────────
@@ -182,6 +185,7 @@ export type AdminOrganizationDetail = {
   createdAt: string;
   metadata: string | null;
   stripeCustomerId: string | null;
+  featureFlags: OrgFeatureFlag[];
   compliance: AdminOrganizationCompliance;
   entitlement: AdminOrganizationEntitlement;
   members: AdminOrganizationMember[];
@@ -407,6 +411,18 @@ export type EntitlementContract = {
 };
 
 // Null clears the contract and hands the org back to its plan tier.
+export async function setOrganizationFeatureFlag(
+  orgId: string,
+  flag: OrgFeatureFlag,
+  enabled: boolean
+): Promise<{ featureFlags: OrgFeatureFlag[] }> {
+  const { data } = await axiosClient.patch(
+    `/api/user/admin/organizations/${orgId}/feature-flags`,
+    { flag, enabled }
+  );
+  return data;
+}
+
 export async function setOrganizationEntitlement(
   orgId: string,
   contract: EntitlementContract | null

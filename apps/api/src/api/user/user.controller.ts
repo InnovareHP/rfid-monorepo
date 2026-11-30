@@ -20,6 +20,7 @@ import { OnboardingGuard } from "src/guard/onboarding/onboarding.guard";
 import { clientIp } from "src/lib/http/client-ip";
 import {
   AdminEntitlementDto,
+  AdminFeatureFlagDto,
   AdminSignInLinkDto,
   CreateAdminUserDto,
   OnboardingDto,
@@ -234,6 +235,21 @@ export class UserController {
     @Session() session: UserSession
   ) {
     return await this.userService.setAdminOrganizationEntitlement(
+      session.user.id,
+      session.user.name,
+      orgId,
+      body
+    );
+  }
+
+  @Patch("admin/organizations/:orgId/feature-flags")
+  @Roles([ROLES.SUPER_ADMIN])
+  async setAdminOrganizationFeatureFlag(
+    @Param("orgId") orgId: string,
+    @Body() body: AdminFeatureFlagDto,
+    @Session() session: UserSession
+  ) {
+    return await this.userService.setAdminOrganizationFeatureFlag(
       session.user.id,
       session.user.name,
       orgId,

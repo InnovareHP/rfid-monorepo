@@ -1,6 +1,7 @@
 import { axiosClient } from "@/lib/axios-client";
 
 export interface AircallStatus {
+  enabled: boolean;
   connected: boolean;
   apiIdLast4: string | null;
 }
@@ -63,6 +64,7 @@ export const linkAircallUser = async (data: {
 };
 
 export interface AircallMe {
+  enabled: boolean;
   connected: boolean;
   aircallUserId: number | null;
 }

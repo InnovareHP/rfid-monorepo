@@ -1,4 +1,4 @@
-import { PLAN_FEATURES } from "@dashboard/shared";
+import { ORG_FEATURE_FLAGS, PLAN_FEATURES } from "@dashboard/shared";
 import z from "zod";
 import { MIN_SIGN_IN_LINK_REASON_LENGTH } from "../../../lib/auth/admin-sign-in-link";
 
@@ -21,6 +21,13 @@ export const AdminEntitlementSchema = z.object({
 });
 
 export type AdminEntitlementData = z.infer<typeof AdminEntitlementSchema>;
+
+export const AdminFeatureFlagSchema = z.object({
+  flag: z.enum(ORG_FEATURE_FLAGS),
+  enabled: z.boolean(),
+});
+
+export type AdminFeatureFlagData = z.infer<typeof AdminFeatureFlagSchema>;
 
 export const OnboardingSchema = z.object({
   foundUsOn: z.string(),

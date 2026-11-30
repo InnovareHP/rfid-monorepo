@@ -39,6 +39,7 @@ import {
 import { RoleBadge } from "../../Reusable/StatusBadges";
 import { OrganizationComplianceCard } from "./OrganizationComplianceCard";
 import { OrganizationEntitlementCard } from "./OrganizationEntitlementCard";
+import { OrganizationFeatureFlagsCard } from "./OrganizationFeatureFlagsCard";
 
 type BadgeVariant = React.ComponentProps<typeof Badge>["variant"];
 
@@ -344,6 +345,7 @@ export function OrganizationDetailPage() {
           <SubscriptionCard subscription={org.subscription} />
           <OrganizationEntitlementCard org={org} />
           <OrganizationComplianceCard org={org} />
+          <OrganizationFeatureFlagsCard org={org} />
         </div>
 
         <MembersCard members={org.members} navigate={navigate} />

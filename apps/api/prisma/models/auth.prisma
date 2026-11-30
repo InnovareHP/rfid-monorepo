@@ -144,6 +144,7 @@ model Organization {
   baaVersion    String?
   retentionDays Int       @default(2555)
   ipAllowlist   String[]  @default([])
+  featureFlags  String[]  @default([])
 
   invitations              Invitation[]
   members                  Member[]
@@ -250,6 +251,7 @@ enum AdminAction {
   CREATE_USER
   CREATE_SIGN_IN_LINK
   USE_SIGN_IN_LINK
+  SET_FEATURE_FLAG
 
   @@schema("auth_schema")
 }

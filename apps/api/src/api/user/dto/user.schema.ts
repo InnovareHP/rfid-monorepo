@@ -1,6 +1,7 @@
 import { createZodDto } from "nestjs-zod";
 import {
   AdminEntitlementSchema,
+  AdminFeatureFlagSchema,
   AdminSignInLinkSchema,
   CreateAdminUserSchema,
   OnboardingSchema,
@@ -9,6 +10,8 @@ import {
 export class OnboardingDto extends createZodDto(OnboardingSchema) {}
 
 export class AdminEntitlementDto extends createZodDto(AdminEntitlementSchema) {}
+
+export class AdminFeatureFlagDto extends createZodDto(AdminFeatureFlagSchema) {}
 
 export class CreateAdminUserDto extends createZodDto(CreateAdminUserSchema) {}
 

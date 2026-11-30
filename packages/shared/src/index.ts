@@ -9,6 +9,7 @@ export * from "./lib/constant";
 export * from "./lib/demo";
 export * from "./lib/email-domain";
 export * from "./lib/entitlement";
+export * from "./lib/feature-flags";
 export * from "./lib/helper";
 export * from "./lib/notification";
 export * from "./lib/nums";

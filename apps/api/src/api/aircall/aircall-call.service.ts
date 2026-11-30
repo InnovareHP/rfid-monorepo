@@ -16,6 +16,7 @@ import {
   downloadAircallRecording,
   getAircallCall,
 } from "../../lib/aircall/aircall";
+import { orgHasFeatureFlag } from "../../guard/feature-flag/feature-flag.guard";
 import { AuditService } from "../../lib/audit/audit.service";
 import { prisma } from "../../lib/prisma/prisma";
 import { QUEUE_NAMES } from "../../lib/queue/queue.constants";
@@ -201,6 +202,9 @@ export class AircallCallService {
         where: { id: callLogId },
         data: { status: "FAILED" },
       });
+
+    const enabled = await orgHasFeatureFlag(callLog.organizationId, "aircall");
+    if (!enabled) return fail();
 
     const credentials = await this.aircall.credentials(callLog.organizationId);
     const link = await prisma.aircallUserLink.findUnique({

@@ -12,6 +12,7 @@ import {
   serializeCredentials,
   type AircallCredentials,
 } from "../../lib/aircall/aircall";
+import { orgHasFeatureFlag } from "../../guard/feature-flag/feature-flag.guard";
 import { prisma } from "../../lib/prisma/prisma";
 
 export const AIRCALL_PROVIDER = "aircall";
@@ -57,10 +58,15 @@ export class AircallService {
     });
   }
 
+  // Disabling the flag hides the integration without deleting its credentials.
   async status(orgId: string) {
-    const credentials = await this.credentials(orgId);
+    const [enabled, credentials] = await Promise.all([
+      orgHasFeatureFlag(orgId, "aircall"),
+      this.credentials(orgId),
+    ]);
     return {
-      connected: Boolean(credentials),
+      enabled,
+      connected: enabled && Boolean(credentials),
       apiIdLast4: credentials ? credentials.apiId.slice(-4) : null,
     };
   }
@@ -189,6 +195,7 @@ export class AircallService {
       }),
     ]);
     return {
+      enabled: status.enabled,
       connected: status.connected,
       aircallUserId: status.connected ? (link?.aircallUserId ?? null) : null,
     };
