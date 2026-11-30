@@ -134,8 +134,8 @@ export class AircallController {
     @Body() dto: DecideCallDto,
     @Session() session: MemberSession
   ) {
-    if (!/^d{1,18}$/.test(callId)) {
-      throw new BadRequestException("Invalid Aircall call id");
+    if (!/^\d{1,18}$/.test(callId)) {
+      throw new BadRequestException(`Invalid Aircall call id: ${callId}`);
     }
     return this.callService.decide(
       BigInt(callId),
