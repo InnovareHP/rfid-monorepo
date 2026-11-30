@@ -38,6 +38,7 @@ model User {
   OutlookToken              OutlookToken?
   GoogleCalendarToken       GoogleCalendarToken?
   OutlookCalendarToken      OutlookCalendarToken?
+  AircallUserLink           AircallUserLink[]
   bookingPages              BookingPage[]
   ManualArticle             ManualArticle[]             @relation("ManualArticleCreatedBy")
   TwoFactor                 TwoFactor[]
@@ -159,6 +160,7 @@ model Organization {
   emailOpenEvents          EmailOpenEvent[]
   emailIngest              EmailIngestAddress?
   integrations             OrgIntegration[]
+  aircallUserLinks         AircallUserLink[]
   taskProjects             TaskProject[]
   taskLists                TaskList[]
   taskStatuses             TaskStatus[]

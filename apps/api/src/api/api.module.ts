@@ -11,6 +11,7 @@ import { CalendarModule } from "./calendar/calendar.module";
 import { ComplianceModule } from "./compliance/compliance.module";
 import { CustomAnalyticsModule } from "./custom-analytics/custom-analytics.module";
 import { EmailModule } from "./email/email.module";
+import { AircallModule } from "./aircall/aircall.module";
 import { FaxModule } from "./fax/fax.module";
 import { HealthModule } from "./health/health.module";
 import { ImageModule } from "./image/image.module";
@@ -40,6 +41,7 @@ import { UserModule } from "./user/user.module";
     RegistrationModule,
     EmailModule,
     FaxModule,
+    AircallModule,
     ImageModule,
     UserModule,
     // Must precede BoardModule: routes register in import order, and

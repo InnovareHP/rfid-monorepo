@@ -1,0 +1,63 @@
+import { axiosClient } from "@/lib/axios-client";
+
+export interface AircallStatus {
+  connected: boolean;
+  apiIdLast4: string | null;
+}
+
+export interface AircallLine {
+  id: number;
+  name: string;
+  digits: string;
+  recording: boolean;
+}
+
+export interface AircallAccountUser {
+  id: number;
+  name: string;
+  email: string;
+  numbers: AircallLine[];
+}
+
+export interface AircallMember {
+  id: string;
+  name: string;
+  email: string;
+  aircallUserId: number | null;
+}
+
+export interface AircallUsers {
+  aircallUsers: AircallAccountUser[];
+  members: AircallMember[];
+}
+
+export const getAircallStatus = async () => {
+  const response = await axiosClient.get("/api/aircall/integration");
+  return response.data as AircallStatus;
+};
+
+export const connectAircall = async (data: {
+  apiId: string;
+  apiToken: string;
+}) => {
+  const response = await axiosClient.put("/api/aircall/integration", data);
+  return response.data as AircallStatus;
+};
+
+export const disconnectAircall = async () => {
+  const response = await axiosClient.delete("/api/aircall/integration");
+  return response.data as { connected: false };
+};
+
+export const getAircallUsers = async () => {
+  const response = await axiosClient.get("/api/aircall/users");
+  return response.data as AircallUsers;
+};
+
+export const linkAircallUser = async (data: {
+  userId: string;
+  aircallUserId: number | null;
+}) => {
+  const response = await axiosClient.put("/api/aircall/links", data);
+  return response.data as { userId: string; aircallUserId: number | null };
+};

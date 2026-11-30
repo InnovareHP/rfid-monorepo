@@ -1,3 +1,4 @@
+import { AircallTab } from "@/components/integrations/aircall-tab";
 import { IntegrationCard } from "@/components/integrations/integration-card";
 import { ProviderLogo } from "@/components/integrations/provider-logo";
 import { PageHeader } from "@/components/page-header";
@@ -287,6 +288,7 @@ export default function IntegrationPage() {
               Calendar
             </SegmentedTabsTrigger>
             <SegmentedTabsTrigger value="fax">Fax</SegmentedTabsTrigger>
+            <SegmentedTabsTrigger value="phone">Phone</SegmentedTabsTrigger>
           </SegmentedTabsList>
 
           <TabsContent value="email" className="mt-0 space-y-6">
@@ -471,6 +473,10 @@ export default function IntegrationPage() {
                 </div>
               </IntegrationCard>
             </div>
+          </TabsContent>
+
+          <TabsContent value="phone" className="mt-0">
+            <AircallTab />
           </TabsContent>
         </Tabs>
       </div>

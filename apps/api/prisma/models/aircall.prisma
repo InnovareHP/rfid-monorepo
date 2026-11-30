@@ -1,0 +1,16 @@
+// Ties a member to the Aircall user they sign in to the dialer as; line
+// assignment itself stays in Aircall, which exposes no API to change it.
+model AircallUserLink {
+  id             String   @id @default(uuid())
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  aircallUserId  Int
+  userId         String
+  organizationId String
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@unique([organizationId, aircallUserId])
+  @@schema("auth_schema")
+}
