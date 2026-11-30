@@ -288,7 +288,7 @@ export default function HistoryReportPage() {
           description="Audit every change made to your records - see what changed, who changed it, and undo it in one click."
         />
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <KpiStatTile
             label="Total Changes"
             value={(stats?.totalChanges ?? 0).toLocaleString()}
@@ -297,11 +297,6 @@ export default function HistoryReportPage() {
           <KpiStatTile
             label="Changes This Week"
             value={(stats?.changesThisWeek ?? 0).toLocaleString()}
-            isLoading={isFetchingMeta}
-          />
-          <KpiStatTile
-            label="Most Active Editor"
-            value={stats?.mostActiveEditor ?? "-"}
             isLoading={isFetchingMeta}
           />
         </div>
