@@ -100,8 +100,8 @@ export function suggestColumns(
     .slice(0, MAX_SUGGESTIONS);
 }
 
-// Types the importer can actually populate from a cell. TIMELINE, LOCATION,
-// ASSIGNED_TO, PERSON and the *_LINK types need a related row, not a string.
+// Types the importer can actually populate from a cell. TIMELINE, ASSIGNED_TO,
+// PERSON and the *_LINK types need a related row, not a string.
 export const NEW_FIELD_TYPES = [
   "TEXT",
   "NUMBER",
@@ -111,6 +111,8 @@ export const NEW_FIELD_TYPES = [
   "CHECKBOX",
   "DROPDOWN",
   "MULTISELECT",
+  "STATUS",
+  "LOCATION",
 ] as const;
 
 export type NewFieldType = (typeof NEW_FIELD_TYPES)[number];

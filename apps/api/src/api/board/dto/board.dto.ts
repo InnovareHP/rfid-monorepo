@@ -52,8 +52,9 @@ export const NotificationStateSchema = z.object({
 });
 
 // Columns the user chose to create rather than map. Only types the import can
-// actually populate are accepted; TIMELINE, LOCATION, ASSIGNED_TO, PERSON and
-// the *_LINK types need a resolution step a spreadsheet cell cannot supply.
+// actually populate are accepted; TIMELINE, ASSIGNED_TO, PERSON and the *_LINK
+// types need a resolution step a spreadsheet cell cannot supply. A LOCATION
+// cell is stored as typed, without the geocode an in-app edit runs.
 // Exported so the service can re-validate: this controller has no
 // ZodValidationPipe, so a request body reaches it unchecked.
 export const CsvNewColumnsSchema = z.array(
@@ -69,6 +70,8 @@ export const CsvNewColumnsSchema = z.array(
       BoardFieldType.CHECKBOX,
       BoardFieldType.DROPDOWN,
       BoardFieldType.MULTISELECT,
+      BoardFieldType.STATUS,
+      BoardFieldType.LOCATION,
     ]),
   })
 );
