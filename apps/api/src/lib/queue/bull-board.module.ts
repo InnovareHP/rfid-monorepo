@@ -24,7 +24,8 @@ async function bullBoardAuth(req: Request, res: Response, next: NextFunction) {
 @Module({
   imports: [
     BullBoardModule.forRoot({
-      route: "/api/queues",
+      // The bull-board module prepends the global "api" prefix itself.
+      route: "/queues",
       adapter: ExpressAdapter,
       middleware: bullBoardAuth,
     }),
