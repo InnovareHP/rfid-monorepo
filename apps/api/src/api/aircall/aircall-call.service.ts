@@ -183,7 +183,8 @@ export class AircallCallService {
     await this.queue.add(
       "process",
       { callLogId: callLog.id },
-      { ...PROCESS_JOB_OPTIONS, jobId: callLog.id }
+      // Aircall finalizes a call about 30s after hang-up, so the first check waits that long.
+      { ...PROCESS_JOB_OPTIONS, jobId: callLog.id, delay: 30_000 }
     );
 
     await this.audit.record({
