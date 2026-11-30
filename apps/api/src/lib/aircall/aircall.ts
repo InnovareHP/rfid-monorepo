@@ -34,6 +34,7 @@ export interface AircallCall {
   answered_at: number | null;
   duration: number;
   recording: string | null;
+  raw_digits: string;
   user: { id: number } | null;
   number: { live_recording_activated: boolean } | null;
 }
@@ -57,7 +58,8 @@ export const parseCredentials = (stored: string): AircallCredentials => {
 async function request<T>(
   credentials: AircallCredentials,
   path: string,
-  method: "GET" | "DELETE" = "GET"
+  method: "GET" | "POST" | "DELETE" = "GET",
+  body?: object
 ): Promise<T> {
   const auth = Buffer.from(serializeCredentials(credentials)).toString(
     "base64"
@@ -69,7 +71,11 @@ async function request<T>(
   }
   const res = await fetch(url, {
     method,
-    headers: { Authorization: `Basic ${auth}` },
+    headers: {
+      Authorization: `Basic ${auth}`,
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    ...(body && { body: JSON.stringify(body) }),
   });
 
   if (res.status === 401 || res.status === 403) {
@@ -78,11 +84,17 @@ async function request<T>(
   if (res.status === 404) {
     throw new NotFoundException("Aircall resource not found");
   }
+  // Start-call answers 405 when the agent is offline, busy or not on the line.
+  if (res.status === 405) {
+    throw new BadRequestException(
+      "Aircall could not start the call. Open the Aircall app, set yourself available and try again."
+    );
+  }
   if (!res.ok) {
     throw new BadGatewayException(`Aircall request failed (${res.status})`);
   }
-  const body = await res.text();
-  return (body ? JSON.parse(body) : null) as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 async function listAll<K extends string, T>(
@@ -147,3 +159,46 @@ export async function downloadAircallRecording(url: string) {
   }
   return Buffer.from(await res.arrayBuffer());
 }
+
+// The list endpoint omits a user's lines; the single-user endpoint includes them.
+export const getAircallUserNumbers = async (
+  credentials: AircallCredentials,
+  userId: number
+) =>
+  (
+    await request<{ user: { numbers: AircallNumber[] } }>(
+      credentials,
+      `/users/${userId}`
+    )
+  ).user.numbers;
+
+// Rings out from whichever Aircall app the agent is signed in to; answers 204 with no call id.
+export const startAircallCall = (
+  credentials: AircallCredentials,
+  userId: number,
+  numberId: number,
+  to: string
+) =>
+  request<null>(credentials, `/users/${userId}/calls`, "POST", {
+    number_id: numberId,
+    to,
+  });
+
+export const searchAircallCalls = async (
+  credentials: AircallCredentials,
+  params: { userId: number; from: number }
+) => {
+  const query = new URLSearchParams({
+    user_id: String(params.userId),
+    from: String(params.from),
+    direction: "outbound",
+    order: "asc",
+    per_page: String(PER_PAGE),
+  });
+  return (
+    await request<{ calls: AircallCall[] }>(
+      credentials,
+      `/calls/search?${query.toString()}`
+    )
+  ).calls;
+};

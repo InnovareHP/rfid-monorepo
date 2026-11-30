@@ -3,10 +3,8 @@ import { DelayedError, Job, UnrecoverableError } from "bullmq";
 import { prisma } from "../../lib/prisma/prisma";
 import { runUnscoped, runWithTenant } from "../../lib/prisma/tenant-context";
 import { QUEUE_NAMES } from "../../lib/queue/queue.constants";
-import {
-  AircallCallService,
-  type CallProcessJob,
-} from "./aircall-call.service";
+import { type CallProcessJob } from "./aircall-call.constants";
+import { AircallCallService } from "./aircall-call.service";
 
 const FIRST_CHECK_DELAY_MS = 30_000;
 const MAX_CHECK_DELAY_MS = 15 * 60 * 1000;

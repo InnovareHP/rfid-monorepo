@@ -15,6 +15,15 @@ export const DecideCallSchema = z.object({
   consent: z.enum(["GRANTED", "DECLINED"]).nullable(),
 });
 
+export const StartPhoneCallSchema = z.object({
+  recordId: z.string().min(1),
+  phone: z.string().min(1),
+});
+
+export const PhoneCallDecisionSchema = z.object({
+  consent: z.enum(["GRANTED", "DECLINED"]).nullable(),
+});
+
 export const MatchCallSchema = z.object({
   phone: z.string().min(1),
 });

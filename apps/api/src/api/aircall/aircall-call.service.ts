@@ -15,56 +15,35 @@ import {
   deleteAircallRecording,
   downloadAircallRecording,
   getAircallCall,
+  searchAircallCalls,
+  type AircallCredentials,
 } from "../../lib/aircall/aircall";
 import { orgHasFeatureFlag } from "../../guard/feature-flag/feature-flag.guard";
 import { AuditService } from "../../lib/audit/audit.service";
 import { prisma } from "../../lib/prisma/prisma";
 import { QUEUE_NAMES } from "../../lib/queue/queue.constants";
 import { s3 } from "../../lib/s3/s3";
+import {
+  CONSENT_AUDIT_ACTIONS,
+  DECISION_WAIT_MS,
+  MAX_WAIT_MS,
+  PROCESS_JOB_OPTIONS,
+  RECORDING_NOTES,
+  type CallProcessJob,
+} from "./aircall-call.constants";
 import { AircallService } from "./aircall.service";
 
 const RECORDING_URL_TTL_SECONDS = 300;
 
-// Shown on the call activity so the agent can see what happened to the recording.
-const RECORDING_NOTES = {
-  GRANTED:
-    "Saving the recording from Aircall. It appears here in a minute or two.",
-  SAVED: "Recording saved.",
-  UNAVAILABLE:
-    "No recording: the call was not answered or recording is off on this line.",
-  DECLINED: "Caller declined recording. It was deleted from Aircall.",
-  SKIPPED: "Recording not saved.",
-  FAILED: "The recording could not be retrieved from Aircall.",
-} as const;
-
 const formatDuration = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-const CONSENT_AUDIT_ACTIONS = {
-  GRANTED: "call.consent_granted",
-  DECLINED: "call.consent_declined",
-  SKIPPED: "call.consent_skipped",
-} as const;
 const MATCH_LIMIT = 10;
-
-// Retries are for real errors (Aircall or S3 down); waiting for a call to finish is a delay, not an attempt.
-const PROCESS_JOB_OPTIONS = {
-  attempts: 8,
-  backoff: { type: "exponential", delay: 30_000 },
-};
-
-// How long a logged call may wait for Aircall to finish it and publish its recording.
-const MAX_WAIT_MS = 2 * 60 * 60 * 1000;
 
 interface Actor {
   userId: string;
   orgId: string;
   role: string;
-}
-
-export interface CallProcessJob {
-  callLogId: string;
-  checks?: number;
 }
 
 // Returned while Aircall is not ready, so the worker re-delays the job instead of failing it.
@@ -162,6 +141,7 @@ export class AircallCallService {
           data: {
             aircallCallId,
             consent,
+            decidedAt: new Date(),
             decidedBy: actor.userId,
             recordId,
             activityId: activity.id,
@@ -183,8 +163,7 @@ export class AircallCallService {
     await this.queue.add(
       "process",
       { callLogId: callLog.id },
-      // Aircall finalizes a call about 30s after hang-up, so the first check waits that long.
-      { ...PROCESS_JOB_OPTIONS, jobId: callLog.id, delay: 30_000 }
+      { ...PROCESS_JOB_OPTIONS, jobId: callLog.id }
     );
 
     await this.audit.record({
@@ -232,6 +211,19 @@ export class AircallCallService {
     );
   }
 
+  // The earliest outbound call this agent placed to the number since the call was started.
+  private async findStartedCall(
+    credentials: AircallCredentials,
+    aircallUserId: number,
+    callLog: { createdAt: Date; phone: string | null }
+  ) {
+    const calls = await searchAircallCalls(credentials, {
+      userId: aircallUserId,
+      from: Math.floor(callLog.createdAt.getTime() / 1000) - 60,
+    });
+    return calls.find((call) => toE164(call.raw_digits) === callLog.phone);
+  }
+
   async markFailed(callLogId: string) {
     const callLog = await prisma.callLog.update({
       where: { id: callLogId },
@@ -276,7 +268,40 @@ export class AircallCallService {
     if (!link)
       return fail("The member who logged the call is not linked to Aircall");
 
-    const call = await getAircallCall(credentials, callLog.aircallCallId).catch(
+    // A call started from a phone has no id until Aircall's call search lists it.
+    let callId = callLog.aircallCallId;
+    if (callId === null) {
+      const started = await this.findStartedCall(
+        credentials,
+        link.aircallUserId,
+        callLog
+      );
+      if (!started) {
+        if (expired)
+          return fail("No Aircall call matched the call started from the app");
+        return {
+          waitingFor: "the call started from the app to appear in Aircall",
+        };
+      }
+      callId = BigInt(started.id);
+      const resolvedId = callId;
+      await prisma.callLog
+        .update({
+          where: { id: callLogId },
+          data: { aircallCallId: resolvedId },
+        })
+        .catch((error: unknown) => {
+          if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === "P2002"
+          ) {
+            return fail(`Aircall call ${resolvedId} is already logged`);
+          }
+          throw error;
+        });
+    }
+
+    const call = await getAircallCall(credentials, callId).catch(
       (error: unknown) => {
         if (error instanceof NotFoundException) return null;
         throw error;
@@ -284,7 +309,7 @@ export class AircallCallService {
     );
 
     // The browser named the call, so only a call this member handled in this account counts.
-    if (!call) return fail(`Aircall call ${callLog.aircallCallId} not found`);
+    if (!call) return fail(`Aircall call ${callId} not found`);
     if (call.user?.id !== link.aircallUserId) {
       return fail(
         `Aircall call ${call.id} was handled by another Aircall user`
@@ -301,6 +326,14 @@ export class AircallCallService {
       return {
         waitingFor: `Aircall to finish call ${call.id} (status "${call.status}")`,
       };
+    }
+
+    // A phone-started call gives the agent time to answer the prompt after hanging up.
+    if (!callLog.decidedAt && !expired) {
+      const endedAt = (call.started_at + call.duration) * 1000;
+      if (Date.now() - endedAt < DECISION_WAIT_MS) {
+        return { waitingFor: "the agent to log the call in Refidly" };
+      }
     }
 
     // Only a consented, answered call on a recording line is worth waiting for.
@@ -327,7 +360,7 @@ export class AircallCallService {
       );
     }
     if (call.recording && callLog.consent === CallConsent.DECLINED) {
-      await deleteAircallRecording(credentials, callLog.aircallCallId);
+      await deleteAircallRecording(credentials, callId);
     }
 
     const direction = call.direction === "inbound" ? "Inbound" : "Outbound";

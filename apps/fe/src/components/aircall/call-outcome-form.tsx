@@ -1,7 +1,7 @@
 import { getApiErrorMessage } from "@/lib/helper/helper";
 import {
-  decideAircallCall,
   type AircallRecordMatch,
+  type CallConsent,
 } from "@/services/aircall/aircall-service";
 import { Button } from "@dashboard/ui/components/button";
 import {
@@ -51,14 +51,17 @@ const RECORDING_OPTIONS = [
 ] as const;
 
 type CallOutcomeFormProps = {
-  callId: number;
+  logCall: (values: {
+    recordId: string;
+    consent: CallConsent | null;
+  }) => Promise<unknown>;
   candidates: AircallRecordMatch[];
   defaultRecordId: string;
   onDone: () => void;
 };
 
 export const CallOutcomeForm = ({
-  callId,
+  logCall,
   candidates,
   defaultRecordId,
   onDone,
@@ -71,7 +74,7 @@ export const CallOutcomeForm = ({
 
   const decideMutation = useMutation({
     mutationFn: (values: OutcomeValues) =>
-      decideAircallCall(callId, {
+      logCall({
         recordId: values.recordId,
         consent: values.recording === "SKIPPED" ? null : values.recording,
       }),

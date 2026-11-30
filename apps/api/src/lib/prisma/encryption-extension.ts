@@ -14,6 +14,7 @@ export const ENCRYPTED_FIELDS: FieldMap = {
   FieldValueAttachment: ["fileName"],
   TwoFactor: ["secret", "backupCodes"],
   OrgIntegration: ["apiKey"],
+  CallLog: ["phone"],
   Activity: [
     "emailBody",
     "emailSubject",
@@ -101,6 +102,8 @@ export const RELATION_MODELS: Record<string, string> = {
   TwoFactor: "TwoFactor",
   agreements: "ContractAgreement",
   integrations: "OrgIntegration",
+  callLog: "CallLog",
+  callLogs: "CallLog",
   bookings: "Booking",
   formSubmissions: "FormSubmission",
   submissions: "FormSubmission",

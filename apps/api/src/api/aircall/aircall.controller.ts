@@ -26,12 +26,15 @@ import {
 } from "../../guard/permission/permission.guard";
 import { SubscriptionGuard } from "../../guard/subscription/subscription.guard";
 import { AircallCallService } from "./aircall-call.service";
+import { AircallPhoneCallService } from "./aircall-phone-call.service";
 import { AircallService } from "./aircall.service";
 import {
   ConnectAircallDto,
   DecideCallDto,
   LinkAircallUserDto,
   MatchCallDto,
+  PhoneCallDecisionDto,
+  StartPhoneCallDto,
 } from "./dto/aircall-schema";
 
 @Controller("aircall")
@@ -46,7 +49,8 @@ import {
 export class AircallController {
   constructor(
     private readonly aircallService: AircallService,
-    private readonly callService: AircallCallService
+    private readonly callService: AircallCallService,
+    private readonly phoneCallService: AircallPhoneCallService
   ) {}
 
   private actor(session: MemberSession) {
@@ -158,5 +162,41 @@ export class AircallController {
       this.actor(session)
     );
     return { url, statusCode: 302 };
+  }
+
+  @RequirePermission({ outreach: ["create"] })
+  @RequireFeatureFlag("aircall")
+  @Post("phone-calls")
+  startPhoneCall(
+    @Body() dto: StartPhoneCallDto,
+    @Session() session: MemberSession
+  ) {
+    return this.phoneCallService.start(
+      dto.recordId,
+      dto.phone,
+      this.actor(session)
+    );
+  }
+
+  @RequirePermission({ outreach: ["read"] })
+  @RequireFeatureFlag("aircall")
+  @Get("phone-calls/pending")
+  pendingPhoneCalls(@Session() session: MemberSession) {
+    return this.phoneCallService.pending(this.actor(session));
+  }
+
+  @RequirePermission({ outreach: ["create"] })
+  @RequireFeatureFlag("aircall")
+  @Post("phone-calls/:callLogId/decision")
+  decidePhoneCall(
+    @Param("callLogId") callLogId: string,
+    @Body() dto: PhoneCallDecisionDto,
+    @Session() session: MemberSession
+  ) {
+    return this.phoneCallService.decide(
+      callLogId,
+      dto.consent,
+      this.actor(session)
+    );
   }
 }

@@ -1,6 +1,9 @@
 import { CallOutcomeForm } from "@/components/aircall/call-outcome-form";
 import type { AircallCall } from "@/hooks/use-aircall";
-import { matchAircallRecords } from "@/services/aircall/aircall-service";
+import {
+  decideAircallCall,
+  matchAircallRecords,
+} from "@/services/aircall/aircall-service";
 import { formatPhoneNumber } from "@dashboard/shared";
 import { Button } from "@dashboard/ui/components/button";
 import {
@@ -71,7 +74,7 @@ export const CallOutcomeDialog = ({ call, onDone }: CallOutcomeDialogProps) => {
           </>
         ) : (
           <CallOutcomeForm
-            callId={call.callId}
+            logCall={(values) => decideAircallCall(call.callId, values)}
             candidates={candidates}
             defaultRecordId={call.recordId ?? (candidates.length === 1 ? candidates[0].id : "")}
             onDone={onDone}

@@ -96,3 +96,34 @@ export const decideAircallCall = async (
   const response = await axiosClient.post(`/api/aircall/calls/${callId}`, data);
   return response.data as { id: string; status: "PENDING" };
 };
+
+export interface AircallPendingPhoneCall {
+  id: string;
+  phone: string;
+  recordId: string;
+  recordName: string;
+}
+
+export const startAircallPhoneCall = async (data: {
+  recordId: string;
+  phone: string;
+}) => {
+  const response = await axiosClient.post("/api/aircall/phone-calls", data);
+  return response.data as { id: string };
+};
+
+export const getPendingAircallPhoneCalls = async () => {
+  const response = await axiosClient.get("/api/aircall/phone-calls/pending");
+  return response.data as AircallPendingPhoneCall[];
+};
+
+export const decideAircallPhoneCall = async (
+  callLogId: string,
+  consent: CallConsent | null
+) => {
+  const response = await axiosClient.post(
+    `/api/aircall/phone-calls/${callLogId}/decision`,
+    { consent }
+  );
+  return response.data as { id: string; status: "PENDING" };
+};

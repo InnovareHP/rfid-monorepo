@@ -36,8 +36,13 @@ model CallLog {
   id            String        @id @default(uuid())
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
-  aircallCallId BigInt
+  // Null until the job finds a call started from a phone in Aircall's call search.
+  aircallCallId BigInt?
   consent       CallConsent?
+  // Null while a call started from a phone waits for the agent to answer the prompt.
+  decidedAt     DateTime?     @db.Timestamptz(3)
+  // The dialed number in E.164, kept so the job can find a phone-started call.
+  phone         String?
   status        CallLogStatus @default(PENDING)
   decidedBy     String
   direction     String?
