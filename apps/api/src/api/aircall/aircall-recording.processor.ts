@@ -1,5 +1,7 @@
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import { Job, UnrecoverableError } from "bullmq";
+import { prisma } from "../../lib/prisma/prisma";
+import { runUnscoped, runWithTenant } from "../../lib/prisma/tenant-context";
 import { QUEUE_NAMES } from "../../lib/queue/queue.constants";
 import {
   AircallCallService,
@@ -13,6 +15,19 @@ export class AircallRecordingProcessor extends WorkerHost {
   }
 
   async process(job: Job<CallProcessJob>) {
+    // A worker has no request, so the tenant comes from the call log the job names.
+    const callLog = await runUnscoped(() =>
+      prisma.callLog.findUnique({
+        where: { id: job.data.callLogId },
+        select: { organizationId: true },
+      })
+    );
+    if (!callLog) return;
+
+    return runWithTenant(callLog.organizationId, () => this.handle(job));
+  }
+
+  private async handle(job: Job<CallProcessJob>) {
     const isLastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
     try {
       await this.calls.process(job.data.callLogId, isLastAttempt);
