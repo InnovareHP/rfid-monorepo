@@ -33,7 +33,8 @@ export interface AircallCall {
   started_at: number;
   answered_at: number | null;
   duration: number;
-  recording: string | null;
+  // Aircall omits the field until the recording is published.
+  recording?: string | null;
   raw_digits: string;
   user: { id: number } | null;
   number: { live_recording_activated: boolean } | null;

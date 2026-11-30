@@ -341,7 +341,7 @@ export class AircallCallService {
       callLog.consent === CallConsent.GRANTED &&
       answered &&
       call.number?.live_recording_activated !== false &&
-      call.recording === null;
+      !call.recording;
     if (awaitingRecording && !expired) {
       return { waitingFor: `the recording link of Aircall call ${call.id}` };
     }
