@@ -1,11 +1,16 @@
 import { isOrgAdmin } from "@dashboard/shared";
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
   ForbiddenException,
   Get,
+  Param,
+  Post,
   Put,
+  Query,
+  Redirect,
   UseGuards,
 } from "@nestjs/common";
 import { AuthGuard, Session } from "@thallesp/nestjs-better-auth";
@@ -16,8 +21,14 @@ import {
   RequirePermission,
 } from "../../guard/permission/permission.guard";
 import { SubscriptionGuard } from "../../guard/subscription/subscription.guard";
+import { AircallCallService } from "./aircall-call.service";
 import { AircallService } from "./aircall.service";
-import { ConnectAircallDto, LinkAircallUserDto } from "./dto/aircall-schema";
+import {
+  ConnectAircallDto,
+  DecideCallDto,
+  LinkAircallUserDto,
+  MatchCallDto,
+} from "./dto/aircall-schema";
 
 @Controller("aircall")
 @UseGuards(
@@ -28,7 +39,10 @@ import { ConnectAircallDto, LinkAircallUserDto } from "./dto/aircall-schema";
   HipaaGuard
 )
 export class AircallController {
-  constructor(private readonly aircallService: AircallService) {}
+  constructor(
+    private readonly aircallService: AircallService,
+    private readonly callService: AircallCallService
+  ) {}
 
   private actor(session: MemberSession) {
     return {
@@ -91,5 +105,46 @@ export class AircallController {
       session.session.activeOrganizationId,
       session.session.userId
     );
+  }
+
+  @RequirePermission({ outreach: ["read"] })
+  @Get("match")
+  match(@Query() query: MatchCallDto, @Session() session: MemberSession) {
+    return this.callService.matchRecords(
+      session.session.activeOrganizationId,
+      query.phone
+    );
+  }
+
+  @RequirePermission({ outreach: ["create"] })
+  @Post("calls/:callId")
+  decide(
+    @Param("callId") callId: string,
+    @Body() dto: DecideCallDto,
+    @Session() session: MemberSession
+  ) {
+    if (!/^d{1,18}$/.test(callId)) {
+      throw new BadRequestException("Invalid Aircall call id");
+    }
+    return this.callService.decide(
+      BigInt(callId),
+      dto.recordId,
+      dto.consent,
+      this.actor(session)
+    );
+  }
+
+  @RequirePermission({ outreach: ["read"] })
+  @Get("activities/:activityId/recording")
+  @Redirect()
+  async recording(
+    @Param("activityId") activityId: string,
+    @Session() session: MemberSession
+  ) {
+    const url = await this.callService.recordingUrl(
+      activityId,
+      this.actor(session)
+    );
+    return { url, statusCode: 302 };
   }
 }

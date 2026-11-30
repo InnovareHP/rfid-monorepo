@@ -1,4 +1,8 @@
-import { BadGatewayException, BadRequestException } from "@nestjs/common";
+import {
+  BadGatewayException,
+  BadRequestException,
+  NotFoundException,
+} from "@nestjs/common";
 
 const BASE_URL = "https://api.aircall.io/v1";
 const PER_PAGE = 50;
@@ -22,6 +26,16 @@ export interface AircallNumber {
   users?: AircallUser[];
 }
 
+export interface AircallCall {
+  id: number;
+  direction: "inbound" | "outbound";
+  status: "initial" | "answered" | "done";
+  answered_at: number | null;
+  duration: number;
+  recording: string | null;
+  user: { id: number } | null;
+}
+
 interface Page {
   meta: { next_page_link: string | null };
 }
@@ -40,7 +54,8 @@ export const parseCredentials = (stored: string): AircallCredentials => {
 
 async function request<T>(
   credentials: AircallCredentials,
-  path: string
+  path: string,
+  method: "GET" | "DELETE" = "GET"
 ): Promise<T> {
   const auth = Buffer.from(serializeCredentials(credentials)).toString(
     "base64"
@@ -51,16 +66,21 @@ async function request<T>(
     throw new BadGatewayException("Unexpected Aircall pagination link");
   }
   const res = await fetch(url, {
+    method,
     headers: { Authorization: `Basic ${auth}` },
   });
 
   if (res.status === 401 || res.status === 403) {
     throw new BadRequestException("Invalid Aircall API ID or token");
   }
+  if (res.status === 404) {
+    throw new NotFoundException("Aircall resource not found");
+  }
   if (!res.ok) {
     throw new BadGatewayException(`Aircall request failed (${res.status})`);
   }
-  return (await res.json()) as T;
+  const body = await res.text();
+  return (body ? JSON.parse(body) : null) as T;
 }
 
 async function listAll<K extends string, T>(
@@ -100,4 +120,28 @@ export async function listAircallNumbers(credentials: AircallCredentials) {
       return detail.number;
     })
   );
+}
+
+export const getAircallCall = async (
+  credentials: AircallCredentials,
+  callId: bigint
+) =>
+  (await request<{ call: AircallCall }>(credentials, `/calls/${callId}`)).call;
+
+// Aircall takes 10 to 15 minutes to purge it, which is fine for a declined consent.
+export const deleteAircallRecording = (
+  credentials: AircallCredentials,
+  callId: bigint
+) => request<null>(credentials, `/calls/${callId}/recording`, "DELETE");
+
+// The recording link is a short-lived signed URL, so it carries no credentials.
+export async function downloadAircallRecording(url: string) {
+  if (!url.startsWith("https://")) {
+    throw new BadGatewayException("Unexpected Aircall recording link");
+  }
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new BadGatewayException(`Recording download failed (${res.status})`);
+  }
+  return Buffer.from(await res.arrayBuffer());
 }

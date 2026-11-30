@@ -71,3 +71,26 @@ export const getAircallMe = async () => {
   const response = await axiosClient.get("/api/aircall/me");
   return response.data as AircallMe;
 };
+
+export interface AircallRecordMatch {
+  id: string;
+  recordName: string;
+  moduleLabel: string | null;
+}
+
+export type CallConsent = "GRANTED" | "DECLINED";
+
+export const matchAircallRecords = async (phone: string) => {
+  const response = await axiosClient.get("/api/aircall/match", {
+    params: { phone },
+  });
+  return response.data as AircallRecordMatch[];
+};
+
+export const decideAircallCall = async (
+  callId: number,
+  data: { recordId: string; consent: CallConsent }
+) => {
+  const response = await axiosClient.post(`/api/aircall/calls/${callId}`, data);
+  return response.data as { id: string; status: "PENDING" };
+};

@@ -1,5 +1,6 @@
 import { AircallPanel } from "@/components/aircall/aircall-panel";
-import { AircallContext } from "@/hooks/use-aircall";
+import { CallOutcomeDialog } from "@/components/aircall/call-outcome-dialog";
+import { AircallContext, type AircallCall } from "@/hooks/use-aircall";
 import { getAircallMe } from "@/services/aircall/aircall-service";
 import { toE164 } from "@dashboard/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +12,10 @@ import { toast } from "sonner";
 export const AircallProvider = ({ children }: { children: ReactNode }) => {
   const [open, setOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [endedCalls, setEndedCalls] = useState<AircallCall[]>([]);
   const workspaceRef = useRef<AircallWorkspace | null>(null);
+  const callsRef = useRef(new Map<number, AircallCall>());
+  const lastDialRef = useRef<{ phone: string; recordId: string } | null>(null);
 
   const meQuery = useQuery({
     queryKey: ["aircall-me"],
@@ -23,7 +27,7 @@ export const AircallProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const dial = useCallback(
-    (phone: string) => {
+    (phone: string, recordId?: string) => {
       const number = toE164(phone);
       if (!number) {
         toast.error("This is not a dialable phone number");
@@ -34,6 +38,7 @@ export const AircallProvider = ({ children }: { children: ReactNode }) => {
         toast.info("Sign in to Aircall in the dialer, then call again");
         return;
       }
+      lastDialRef.current = recordId ? { phone: number, recordId } : null;
       workspaceRef.current.send(
         "dial_number",
         { phone_number: number },
@@ -50,7 +55,24 @@ export const AircallProvider = ({ children }: { children: ReactNode }) => {
     [loggedIn]
   );
 
+  // An outbound call placed from a record's phone cell is tied to that record.
+  const onCallStarted = useCallback((callId: number, phone: string) => {
+    const lastDial = lastDialRef.current;
+    const recordId =
+      lastDial && lastDial.phone === toE164(phone) ? lastDial.recordId : null;
+    if (recordId) lastDialRef.current = null;
+    callsRef.current.set(callId, { callId, phone, recordId });
+  }, []);
+
+  const onCallEnded = useCallback((callId: number) => {
+    const call = callsRef.current.get(callId);
+    if (!call) return;
+    callsRef.current.delete(callId);
+    setEndedCalls((queue) => [...queue, call]);
+  }, []);
+
   const value = useMemo(() => (enabled ? { dial } : null), [enabled, dial]);
+  const currentCall = endedCalls[0];
 
   return (
     <AircallContext.Provider value={value}>
@@ -60,7 +82,16 @@ export const AircallProvider = ({ children }: { children: ReactNode }) => {
           open={open}
           onOpenChange={setOpen}
           onLoginChange={setLoggedIn}
+          onCallStarted={onCallStarted}
+          onCallEnded={onCallEnded}
           workspaceRef={workspaceRef}
+        />
+      )}
+      {currentCall && (
+        <CallOutcomeDialog
+          key={currentCall.callId}
+          call={currentCall}
+          onDone={() => setEndedCalls((queue) => queue.slice(1))}
         />
       )}
     </AircallContext.Provider>

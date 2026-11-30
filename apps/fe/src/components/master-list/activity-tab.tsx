@@ -1104,6 +1104,15 @@ function ActivityCard({
           </div>
         </div>
 
+        {activity.recordingUrl && (
+          <audio
+            controls
+            preload="none"
+            src={activity.recordingUrl}
+            className="mt-3 w-full"
+          />
+        )}
+
         {/* Meta info */}
         <div className="flex items-center gap-3 flex-wrap mt-3 pt-3 border-t border-border">
           <span className="text-xs text-muted-foreground font-medium">

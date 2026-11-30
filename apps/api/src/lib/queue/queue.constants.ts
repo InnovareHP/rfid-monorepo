@@ -9,4 +9,5 @@ export const QUEUE_NAMES = {
   MONTHLY_REPORT: "monthly-report",
   BOOKING_REMINDER: "booking-reminder",
   TRIAL_REMINDER: "trial-reminder",
+  AIRCALL_RECORDING: "aircall-recording",
 } as const;

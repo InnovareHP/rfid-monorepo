@@ -9,3 +9,12 @@ export const LinkAircallUserSchema = z.object({
   userId: z.string().min(1),
   aircallUserId: z.number().int().positive().nullable(),
 });
+
+export const DecideCallSchema = z.object({
+  recordId: z.string().min(1),
+  consent: z.enum(["GRANTED", "DECLINED"]),
+});
+
+export const MatchCallSchema = z.object({
+  phone: z.string().min(1),
+});

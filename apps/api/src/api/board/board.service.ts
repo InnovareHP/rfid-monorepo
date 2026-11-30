@@ -4622,6 +4622,7 @@ export class BoardService {
           creator: {
             select: { name: true, email: true },
           },
+          callLog: { select: { recordingKey: true } },
         },
         orderBy: { createdAt: "desc" },
         take: limit,
@@ -4650,6 +4651,9 @@ export class BoardService {
         faxNumber: a.faxNumber,
         faxId: a.faxId,
         faxSentAt: a.faxSentAt,
+        recordingUrl: a.callLog?.recordingKey
+          ? `${appConfig.API_URL}/api/aircall/activities/${a.id}/recording`
+          : null,
         direction: a.direction,
         threadToken: a.threadToken,
         openCount: a.openCount,

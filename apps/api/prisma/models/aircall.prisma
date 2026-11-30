@@ -14,3 +14,45 @@ model AircallUserLink {
   @@unique([organizationId, aircallUserId])
   @@schema("auth_schema")
 }
+
+enum CallConsent {
+  GRANTED
+  DECLINED
+
+  @@schema("board_schema")
+}
+
+enum CallLogStatus {
+  PENDING
+  SAVED
+  FAILED
+
+  @@schema("board_schema")
+}
+
+// One row per Aircall call an agent answered the consent prompt for. An
+// unanswered prompt never creates a row, which is how a recording is discarded.
+model CallLog {
+  id            String        @id @default(uuid())
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+  aircallCallId BigInt
+  consent       CallConsent
+  status        CallLogStatus @default(PENDING)
+  decidedBy     String
+  direction     String?
+  durationSec   Int?
+  answered      Boolean?
+  recordingKey  String?
+
+  recordId       String
+  record         Board        @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  activityId     String?      @unique
+  activity       Activity?    @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, aircallCallId])
+  @@index([recordId])
+  @@schema("board_schema")
+}

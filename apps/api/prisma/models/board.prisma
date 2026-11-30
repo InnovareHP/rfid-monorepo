@@ -120,6 +120,7 @@ model Board {
   blastRecipients   BlastRecipient[]
   emailSubscribers  EmailSubscriber[]
   marketingLogs     Marketing[]
+  callLogs          CallLog[]
 
   @@index([organizationId, recordName])
   @@index([organizationId, moduleId, recordNameHash])
@@ -334,6 +335,7 @@ model Activity {
   lastOpenedAt  DateTime?      @db.Timestamptz(3)
 
   openEvents EmailOpenEvent[]
+  callLog    CallLog?
 
   recordId String
   record   Board  @relation(fields: [recordId], references: [id], onDelete: Cascade)

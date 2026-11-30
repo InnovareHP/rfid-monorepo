@@ -27,7 +27,7 @@ export class AircallService {
   constructor(private readonly audit: AuditService) {}
 
   // apiKey is encrypted at rest; the Prisma extension decrypts on read.
-  private async credentials(orgId: string) {
+  async credentials(orgId: string) {
     const integration = await prisma.orgIntegration.findUnique({
       where: {
         organizationId_provider: {

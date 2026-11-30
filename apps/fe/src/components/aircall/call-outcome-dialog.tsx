@@ -1,0 +1,77 @@
+import { CallOutcomeForm } from "@/components/aircall/call-outcome-form";
+import type { AircallCall } from "@/hooks/use-aircall";
+import { matchAircallRecords } from "@/services/aircall/aircall-service";
+import { formatPhoneNumber } from "@dashboard/shared";
+import { Button } from "@dashboard/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFormBody,
+  DialogFormFooter,
+  DialogFormHeader,
+} from "@dashboard/ui/components/dialog";
+import { Spinner } from "@dashboard/ui/components/spinner";
+import { useQuery } from "@tanstack/react-query";
+import { PhoneCall } from "lucide-react";
+
+type CallOutcomeDialogProps = {
+  call: AircallCall;
+  onDone: () => void;
+};
+
+// Closing without saving is the discard path: no row is written and no recording is kept.
+export const CallOutcomeDialog = ({ call, onDone }: CallOutcomeDialogProps) => {
+  const matchQuery = useQuery({
+    queryKey: ["aircall-match", call.phone],
+    queryFn: () => matchAircallRecords(call.phone),
+  });
+
+  const matches = matchQuery.data ?? [];
+  const candidates =
+    call.recordId && !matches.some((match) => match.id === call.recordId)
+      ? [
+          {
+            id: call.recordId,
+            recordName: "The record you called from",
+            moduleLabel: null,
+          },
+          ...matches,
+        ]
+      : matches;
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onDone()}>
+      <DialogContent variant="shell" className="sm:max-w-lg">
+        <DialogFormHeader
+          icon={<PhoneCall />}
+          title="Log this call?"
+          description={`Call with ${formatPhoneNumber(call.phone) || call.phone}`}
+        />
+        {matchQuery.isPending ? (
+          <DialogFormBody className="flex justify-center">
+            <Spinner />
+          </DialogFormBody>
+        ) : candidates.length === 0 ? (
+          <>
+            <DialogFormBody>
+              <p className="text-sm text-muted-foreground">
+                No record has this phone number, so the call is not logged and
+                its recording is not saved.
+              </p>
+            </DialogFormBody>
+            <DialogFormFooter>
+              <Button onClick={onDone}>Close</Button>
+            </DialogFormFooter>
+          </>
+        ) : (
+          <CallOutcomeForm
+            callId={call.callId}
+            candidates={candidates}
+            defaultRecordId={call.recordId ?? (candidates.length === 1 ? candidates[0].id : "")}
+            onDone={onDone}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};

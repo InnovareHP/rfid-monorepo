@@ -1272,7 +1272,7 @@ export const EditableCell = memo(function EditableCell({
         {isUpdating && (
           <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
         )}
-        <PhoneCallButton phone={val} />
+        <PhoneCallButton phone={val} recordId={id} />
       </div>
     );
   }

@@ -161,6 +161,7 @@ model Organization {
   emailIngest              EmailIngestAddress?
   integrations             OrgIntegration[]
   aircallUserLinks         AircallUserLink[]
+  callLogs                 CallLog[]
   taskProjects             TaskProject[]
   taskLists                TaskList[]
   taskStatuses             TaskStatus[]

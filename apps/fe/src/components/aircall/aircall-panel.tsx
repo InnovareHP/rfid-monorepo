@@ -10,6 +10,8 @@ type AircallPanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onLoginChange: (loggedIn: boolean) => void;
+  onCallStarted: (callId: number, phone: string) => void;
+  onCallEnded: (callId: number) => void;
   workspaceRef: RefObject<AircallWorkspace | null>;
 };
 
@@ -18,6 +20,8 @@ export const AircallPanel = ({
   open,
   onOpenChange,
   onLoginChange,
+  onCallStarted,
+  onCallEnded,
   workspaceRef,
 }: AircallPanelProps) => {
   useEffect(() => {
@@ -31,9 +35,16 @@ export const AircallPanel = ({
       onLogin: () => onLoginChange(true),
       onLogout: () => onLoginChange(false),
     });
-    workspace.on("incoming_call", () => onOpenChange(true));
+    workspace.on("incoming_call", ({ call_id, from }) => {
+      onOpenChange(true);
+      onCallStarted(call_id, from);
+    });
+    workspace.on("outgoing_call", ({ call_id, to }) =>
+      onCallStarted(call_id, to)
+    );
+    workspace.on("call_ended", ({ call_id }) => onCallEnded(call_id));
     workspaceRef.current = workspace;
-  }, [workspaceRef, onLoginChange, onOpenChange]);
+  }, [workspaceRef, onLoginChange, onOpenChange, onCallStarted, onCallEnded]);
 
   return (
     <>
