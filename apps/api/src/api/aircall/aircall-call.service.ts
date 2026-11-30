@@ -9,7 +9,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { BoardFieldType, CallConsent, Prisma } from "@prisma/client";
-import { Queue } from "bullmq";
+import { Queue, UnrecoverableError } from "bullmq";
 import { appConfig } from "../../config/app-config";
 import {
   deleteAircallRecording,
@@ -225,26 +225,34 @@ export class AircallCallService {
     );
   }
 
-  // Runs in the worker. Returns normally on permanent failure so BullMQ stops retrying.
+  async markFailed(callLogId: string) {
+    const callLog = await prisma.callLog.update({
+      where: { id: callLogId },
+      data: { status: "FAILED" },
+      select: { activityId: true },
+    });
+    if (!callLog.activityId) return;
+    await prisma.activity.update({
+      where: { id: callLog.activityId },
+      data: { description: RECORDING_NOTES.FAILED },
+    });
+  }
+
+  // Runs in the worker. A permanent failure throws UnrecoverableError so Bull Board shows it as failed without retrying.
   async process(callLogId: string, isLastAttempt: boolean) {
     const callLog = await prisma.callLog.findUnique({
       where: { id: callLogId },
     });
     if (!callLog || callLog.status !== "PENDING") return;
 
-    const fail = () =>
-      prisma.callLog.update({
-        where: { id: callLogId },
-        data: {
-          status: "FAILED",
-          ...(callLog.activityId && {
-            activity: { update: { description: RECORDING_NOTES.FAILED } },
-          }),
-        },
-      });
+    const fail = async (reason: string): Promise<never> => {
+      await this.markFailed(callLogId);
+      throw new UnrecoverableError(reason);
+    };
 
     const enabled = await orgHasFeatureFlag(callLog.organizationId, "aircall");
-    if (!enabled) return fail();
+    if (!enabled)
+      return fail("Aircall feature flag is off for this organization");
 
     const credentials = await this.aircall.credentials(callLog.organizationId);
     const link = await prisma.aircallUserLink.findUnique({
@@ -256,7 +264,9 @@ export class AircallCallService {
       },
       select: { aircallUserId: true },
     });
-    if (!credentials || !link) return fail();
+    if (!credentials) return fail("Aircall is not connected");
+    if (!link)
+      return fail("The member who logged the call is not linked to Aircall");
 
     const call = await getAircallCall(credentials, callLog.aircallCallId).catch(
       (error: unknown) => {
@@ -266,12 +276,19 @@ export class AircallCallService {
     );
 
     // The browser named the call, so only a call this member handled in this account counts.
-    if (!call || call.user?.id !== link.aircallUserId) return fail();
+    if (!call) return fail(`Aircall call ${callLog.aircallCallId} not found`);
+    if (call.user?.id !== link.aircallUserId) {
+      return fail(
+        `Aircall call ${call.id} was handled by another Aircall user`
+      );
+    }
 
     const answered = call.answered_at !== null;
     const recordingPending = answered && call.recording === null;
     if (call.status !== "done" || (recordingPending && !isLastAttempt)) {
-      if (isLastAttempt) return fail();
+      if (isLastAttempt) {
+        return fail(`Aircall call ${call.id} was not final after all retries`);
+      }
       throw new CallNotReadyError(`Aircall call ${call.id} is not final yet`);
     }
 

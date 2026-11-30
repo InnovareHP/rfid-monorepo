@@ -44,6 +44,10 @@ async function bullBoardAuth(req: Request, res: Response, next: NextFunction) {
       name: QUEUE_NAMES.GEMINI,
       adapter: BullMQAdapter,
     }),
+    BullBoardModule.forFeature({
+      name: QUEUE_NAMES.AIRCALL_RECORDING,
+      adapter: BullMQAdapter,
+    }),
   ],
 })
 export class BullBoardSetupModule {}
