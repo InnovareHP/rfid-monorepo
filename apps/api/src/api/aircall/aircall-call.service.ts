@@ -47,11 +47,14 @@ const CONSENT_AUDIT_ACTIONS = {
 } as const;
 const MATCH_LIMIT = 10;
 
-// Aircall finalizes a call about 30s after hang-up; 8 exponential retries from 30s cover about 2h.
+// Retries are for real errors (Aircall or S3 down); waiting for a call to finish is a delay, not an attempt.
 const PROCESS_JOB_OPTIONS = {
   attempts: 8,
   backoff: { type: "exponential", delay: 30_000 },
 };
+
+// How long a logged call may wait for Aircall to finish it and publish its recording.
+const MAX_WAIT_MS = 2 * 60 * 60 * 1000;
 
 interface Actor {
   userId: string;
@@ -61,10 +64,13 @@ interface Actor {
 
 export interface CallProcessJob {
   callLogId: string;
+  checks?: number;
 }
 
-// Thrown while Aircall is still finalizing the call, so BullMQ retries the job.
-class CallNotReadyError extends Error {}
+// Returned while Aircall is not ready, so the worker re-delays the job instead of failing it.
+export interface CallNotReady {
+  waitingFor: string;
+}
 
 @Injectable()
 export class AircallCallService {
@@ -239,11 +245,12 @@ export class AircallCallService {
   }
 
   // Runs in the worker. A permanent failure throws UnrecoverableError so Bull Board shows it as failed without retrying.
-  async process(callLogId: string, isLastAttempt: boolean) {
+  async process(callLogId: string): Promise<CallNotReady | undefined> {
     const callLog = await prisma.callLog.findUnique({
       where: { id: callLogId },
     });
     if (!callLog || callLog.status !== "PENDING") return;
+    const expired = Date.now() - callLog.createdAt.getTime() > MAX_WAIT_MS;
 
     const fail = async (reason: string): Promise<never> => {
       await this.markFailed(callLogId);
@@ -285,14 +292,14 @@ export class AircallCallService {
 
     const answered = call.answered_at !== null;
     if (call.status !== "done") {
-      if (isLastAttempt) {
+      if (expired) {
         return fail(
-          `Aircall call ${call.id} was still "${call.status}" after all retries`
+          `Aircall call ${call.id} was still "${call.status}" after 2 hours`
         );
       }
-      throw new CallNotReadyError(
-        `Aircall call ${call.id} is still "${call.status}" in Aircall`
-      );
+      return {
+        waitingFor: `Aircall to finish call ${call.id} (status "${call.status}")`,
+      };
     }
 
     // Only a consented, answered call on a recording line is worth waiting for.
@@ -301,10 +308,8 @@ export class AircallCallService {
       answered &&
       call.number?.live_recording_activated !== false &&
       call.recording === null;
-    if (awaitingRecording && !isLastAttempt) {
-      throw new CallNotReadyError(
-        `Aircall call ${call.id} has no recording link yet`
-      );
+    if (awaitingRecording && !expired) {
+      return { waitingFor: `the recording link of Aircall call ${call.id}` };
     }
 
     let recordingKey: string | null = null;
