@@ -30,14 +30,14 @@ enum CallLogStatus {
   @@schema("board_schema")
 }
 
-// One row per Aircall call an agent answered the consent prompt for. An
-// unanswered prompt never creates a row, which is how a recording is discarded.
+// One row per Aircall call logged on a record. A null consent means the agent
+// skipped the question: the call is logged and its recording is not saved.
 model CallLog {
   id            String        @id @default(uuid())
   createdAt     DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
   aircallCallId BigInt
-  consent       CallConsent
+  consent       CallConsent?
   status        CallLogStatus @default(PENDING)
   decidedBy     String
   direction     String?

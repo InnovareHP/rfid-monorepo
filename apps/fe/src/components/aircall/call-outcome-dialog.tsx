@@ -19,7 +19,7 @@ type CallOutcomeDialogProps = {
   onDone: () => void;
 };
 
-// Closing without saving is the discard path: no row is written and no recording is kept.
+// Every call on a record is logged, so the prompt only closes through an explicit choice.
 export const CallOutcomeDialog = ({ call, onDone }: CallOutcomeDialogProps) => {
   const matchQuery = useQuery({
     queryKey: ["aircall-match", call.phone],
@@ -40,11 +40,17 @@ export const CallOutcomeDialog = ({ call, onDone }: CallOutcomeDialogProps) => {
       : matches;
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onDone()}>
-      <DialogContent variant="shell" className="sm:max-w-lg">
+    <Dialog open>
+      <DialogContent
+        variant="shell"
+        className="sm:max-w-lg"
+        showCloseButton={false}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         <DialogFormHeader
           icon={<PhoneCall />}
-          title="Log this call?"
+          title="Log this call"
           description={`Call with ${formatPhoneNumber(call.phone) || call.phone}`}
         />
         {matchQuery.isPending ? (

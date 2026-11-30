@@ -24,6 +24,27 @@ import { s3 } from "../../lib/s3/s3";
 import { AircallService } from "./aircall.service";
 
 const RECORDING_URL_TTL_SECONDS = 300;
+
+// Shown on the call activity so the agent can see what happened to the recording.
+const RECORDING_NOTES = {
+  GRANTED:
+    "Saving the recording from Aircall. It appears here in a minute or two.",
+  SAVED: "Recording saved.",
+  UNAVAILABLE:
+    "No recording: the call was not answered or recording is off on this line.",
+  DECLINED: "Caller declined recording. It was deleted from Aircall.",
+  SKIPPED: "Recording not saved.",
+  FAILED: "The recording could not be retrieved from Aircall.",
+} as const;
+
+const formatDuration = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+const CONSENT_AUDIT_ACTIONS = {
+  GRANTED: "call.consent_granted",
+  DECLINED: "call.consent_declined",
+  SKIPPED: "call.consent_skipped",
+} as const;
 const MATCH_LIMIT = 10;
 
 // Aircall finalizes a call about 30s after hang-up; 8 exponential retries from 30s cover about 2h.
@@ -94,7 +115,7 @@ export class AircallCallService {
   async decide(
     aircallCallId: bigint,
     recordId: string,
-    consent: CallConsent,
+    consent: CallConsent | null,
     actor: Actor
   ) {
     const [record, link] = await Promise.all([
@@ -115,16 +136,33 @@ export class AircallCallService {
     if (!record) throw new NotFoundException("Record not found");
     if (!link) throw new ForbiddenException("You are not linked to Aircall");
 
-    const callLog = await prisma.callLog
-      .create({
-        data: {
-          aircallCallId,
-          consent,
-          decidedBy: actor.userId,
-          recordId,
-          organizationId: actor.orgId,
-        },
-        select: { id: true },
+    // The activity exists from the moment the call is logged; the job fills in the rest.
+    const callLog = await prisma
+      .$transaction(async (tx) => {
+        const activity = await tx.activity.create({
+          data: {
+            title: "Phone call",
+            description: RECORDING_NOTES[consent ?? "SKIPPED"],
+            activityType: "CALL",
+            status: "COMPLETED",
+            completedAt: new Date(),
+            recordId,
+            createdBy: actor.userId,
+            organizationId: actor.orgId,
+          },
+          select: { id: true },
+        });
+        return tx.callLog.create({
+          data: {
+            aircallCallId,
+            consent,
+            decidedBy: actor.userId,
+            recordId,
+            activityId: activity.id,
+            organizationId: actor.orgId,
+          },
+          select: { id: true },
+        });
       })
       .catch((error: unknown) => {
         if (
@@ -146,10 +184,7 @@ export class AircallCallService {
       actorUserId: actor.userId,
       actorOrgId: actor.orgId,
       actorRole: actor.role,
-      action:
-        consent === CallConsent.GRANTED
-          ? "call.consent_granted"
-          : "call.consent_declined",
+      action: CONSENT_AUDIT_ACTIONS[consent ?? "SKIPPED"],
       resourceType: "Board",
       resourceId: recordId,
     });
@@ -200,7 +235,12 @@ export class AircallCallService {
     const fail = () =>
       prisma.callLog.update({
         where: { id: callLogId },
-        data: { status: "FAILED" },
+        data: {
+          status: "FAILED",
+          ...(callLog.activityId && {
+            activity: { update: { description: RECORDING_NOTES.FAILED } },
+          }),
+        },
       });
 
     const enabled = await orgHasFeatureFlag(callLog.organizationId, "aircall");
@@ -253,32 +293,36 @@ export class AircallCallService {
     }
 
     const direction = call.direction === "inbound" ? "Inbound" : "Outbound";
-    await prisma.$transaction(async (tx) => {
-      const activity = await tx.activity.create({
-        data: {
-          title: answered
-            ? `${direction} call`
-            : `${direction} call, no answer`,
-          activityType: "CALL",
-          status: "COMPLETED",
-          completedAt: new Date(),
-          recordId: callLog.recordId,
-          createdBy: callLog.decidedBy,
-          organizationId: callLog.organizationId,
-        },
-        select: { id: true },
-      });
-      await tx.callLog.update({
-        where: { id: callLogId },
-        data: {
-          status: "SAVED",
-          activityId: activity.id,
-          direction: call.direction,
-          durationSec: call.duration,
-          answered,
-          recordingKey,
-        },
-      });
+    // Aircall's duration includes ringing, so talk time runs from the answer.
+    const talkSeconds = call.answered_at
+      ? call.started_at + call.duration - call.answered_at
+      : 0;
+    const note =
+      callLog.consent === CallConsent.GRANTED && !recordingKey
+        ? RECORDING_NOTES.UNAVAILABLE
+        : RECORDING_NOTES[
+            recordingKey ? "SAVED" : (callLog.consent ?? "SKIPPED")
+          ];
+    await prisma.callLog.update({
+      where: { id: callLogId },
+      data: {
+        status: "SAVED",
+        direction: call.direction,
+        durationSec: call.duration,
+        answered,
+        recordingKey,
+        // The agent may have deleted the activity before the job finished.
+        ...(callLog.activityId && {
+          activity: {
+            update: {
+              title: answered
+                ? `${direction} call (${formatDuration(talkSeconds)})`
+                : `${direction} call, no answer`,
+              description: note,
+            },
+          },
+        }),
+      },
     });
 
     await this.audit.record({

@@ -12,7 +12,7 @@ export const LinkAircallUserSchema = z.object({
 
 export const DecideCallSchema = z.object({
   recordId: z.string().min(1),
-  consent: z.enum(["GRANTED", "DECLINED"]),
+  consent: z.enum(["GRANTED", "DECLINED"]).nullable(),
 });
 
 export const MatchCallSchema = z.object({

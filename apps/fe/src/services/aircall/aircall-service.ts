@@ -91,7 +91,7 @@ export const matchAircallRecords = async (phone: string) => {
 
 export const decideAircallCall = async (
   callId: number,
-  data: { recordId: string; consent: CallConsent }
+  data: { recordId: string; consent: CallConsent | null }
 ) => {
   const response = await axiosClient.post(`/api/aircall/calls/${callId}`, data);
   return response.data as { id: string; status: "PENDING" };

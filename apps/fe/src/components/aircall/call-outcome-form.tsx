@@ -37,16 +37,17 @@ import { z } from "zod";
 
 const outcomeSchema = z.object({
   recordId: z.string().min(1, "Choose the record this call belongs to"),
-  consent: z.enum(["GRANTED", "DECLINED"], {
-    message: "Say whether the caller agreed to be recorded",
+  recording: z.enum(["GRANTED", "DECLINED", "SKIPPED"], {
+    message: "Choose what happens to the recording",
   }),
 });
 
 type OutcomeValues = z.infer<typeof outcomeSchema>;
 
-const CONSENT_OPTIONS = [
-  { value: "GRANTED", label: "Yes, save the recording" },
-  { value: "DECLINED", label: "No, delete the recording" },
+const RECORDING_OPTIONS = [
+  { value: "GRANTED", label: "Caller agreed: save the recording" },
+  { value: "DECLINED", label: "Caller declined: delete the recording" },
+  { value: "SKIPPED", label: "Not asked: don't save the recording" },
 ] as const;
 
 type CallOutcomeFormProps = {
@@ -69,13 +70,17 @@ export const CallOutcomeForm = ({
   });
 
   const decideMutation = useMutation({
-    mutationFn: (values: OutcomeValues) => decideAircallCall(callId, values),
+    mutationFn: (values: OutcomeValues) =>
+      decideAircallCall(callId, {
+        recordId: values.recordId,
+        consent: values.recording === "SKIPPED" ? null : values.recording,
+      }),
     onSuccess: (_data, values) => {
       queryClient.invalidateQueries({
         queryKey: ["activities", values.recordId],
       });
       toast.success(
-        values.consent === "GRANTED"
+        values.recording === "GRANTED"
           ? "Call logged. The recording appears on the record in a minute or two."
           : "Call logged without a recording."
       );
@@ -115,12 +120,12 @@ export const CallOutcomeForm = ({
         />
         <FormField
           control={form.control}
-          name="consent"
+          name="recording"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Did the caller agree to be recorded?</FormLabel>
+              <FormLabel>Recording</FormLabel>
               <FormDescription>
-                Either way the call is logged on the record.
+                The call is logged on the record whichever you choose.
               </FormDescription>
               <FormControl>
                 <RadioGroup
@@ -128,14 +133,14 @@ export const CallOutcomeForm = ({
                   onValueChange={field.onChange}
                   className="gap-3"
                 >
-                  {CONSENT_OPTIONS.map((option) => (
+                  {RECORDING_OPTIONS.map((option) => (
                     <div key={option.value} className="flex items-center gap-2">
                       <RadioGroupItem
                         value={option.value}
-                        id={`consent-${option.value}`}
+                        id={`recording-${option.value}`}
                       />
                       <label
-                        htmlFor={`consent-${option.value}`}
+                        htmlFor={`recording-${option.value}`}
                         className="cursor-pointer text-sm text-foreground"
                       >
                         {option.label}
@@ -150,9 +155,6 @@ export const CallOutcomeForm = ({
         />
       </DialogFormBody>
       <DialogFormFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Don't log
-        </Button>
         <Button
           onClick={form.handleSubmit((values) => decideMutation.mutate(values))}
           disabled={decideMutation.isPending}

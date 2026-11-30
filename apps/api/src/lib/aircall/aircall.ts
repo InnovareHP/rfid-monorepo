@@ -30,6 +30,7 @@ export interface AircallCall {
   id: number;
   direction: "inbound" | "outbound";
   status: "initial" | "answered" | "done";
+  started_at: number;
   answered_at: number | null;
   duration: number;
   recording: string | null;
