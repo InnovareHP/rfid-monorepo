@@ -1,4 +1,5 @@
 import { RailNavItem } from "@/components/side-bar/rail-nav-item";
+import { useEntitlement } from "@/hooks/use-entitlement";
 import { TooltipProvider } from "@dashboard/ui/components/tooltip";
 import {
   settingsPathPrefixes,
@@ -24,6 +25,10 @@ type NavItem = {
 const BRAND_LOGO = "/branding/Icon/Refidly%20%5BIcon%5D%20-%20White%20No%20Bg.png";
 
 function useNavItems(activeOrganizationId: string) {
+  // The calendar shows synced events only, so a plan without sync hides it.
+  const canUseScheduling =
+    useEntitlement(activeOrganizationId).has("scheduling");
+
   return React.useMemo<NavItem[]>(
     () => [
       {
@@ -32,12 +37,16 @@ function useNavItems(activeOrganizationId: string) {
         href: `/${activeOrganizationId}`,
         matchPrefixes: [`/${activeOrganizationId}`],
       },
-      {
-        icon: Calendar,
-        label: "Calendar",
-        href: `/${activeOrganizationId}/calendar`,
-        matchPrefixes: [`/${activeOrganizationId}/calendar`],
-      },
+      ...(canUseScheduling
+        ? [
+            {
+              icon: Calendar,
+              label: "Calendar",
+              href: `/${activeOrganizationId}/calendar`,
+              matchPrefixes: [`/${activeOrganizationId}/calendar`],
+            },
+          ]
+        : []),
       {
         icon: PlugZap,
         label: "Apps",
@@ -52,7 +61,7 @@ function useNavItems(activeOrganizationId: string) {
         matchPrefixes: settingsPathPrefixes(activeOrganizationId),
       },
     ],
-    [activeOrganizationId]
+    [activeOrganizationId, canUseScheduling]
   );
 }
 

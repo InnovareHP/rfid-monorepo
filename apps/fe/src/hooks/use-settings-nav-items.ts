@@ -24,7 +24,9 @@ export function useSettingsNavItems(
 ): NavItem[] {
   // HIPAA mode and the BAA are a Scale feature, so the row is hidden rather
   // than shown leading to an upsell the plan cannot act on.
-  const canUseHipaa = useEntitlement(activeOrganizationId).has("hipaa");
+  const entitlement = useEntitlement(activeOrganizationId);
+  const canUseHipaa = entitlement.has("hipaa");
+  const canUseScheduling = entitlement.has("scheduling");
 
   return React.useMemo(
     () => [
@@ -53,11 +55,15 @@ export function useSettingsNavItems(
             url: `/${activeOrganizationId}/team`,
             icon: Users,
           },
-          {
-            title: "Booking",
-            url: `/${activeOrganizationId}/settings/booking`,
-            icon: CalendarClock,
-          },
+          ...(canUseScheduling
+            ? [
+                {
+                  title: "Booking",
+                  url: `/${activeOrganizationId}/settings/booking`,
+                  icon: CalendarClock,
+                },
+              ]
+            : []),
           // Renaming, grouping, reordering and archiving all shape the schema,
           // so the row is hidden from anyone whose actions there are refused.
           ...(can(memberData?.role, { field: ["configure"] })
@@ -99,6 +105,6 @@ export function useSettingsNavItems(
         ],
       },
     ],
-    [activeOrganizationId, memberData?.role, canUseHipaa]
+    [activeOrganizationId, memberData?.role, canUseHipaa, canUseScheduling]
   );
 }

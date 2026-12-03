@@ -8,6 +8,7 @@ export const PLAN_FEATURES = [
   "custom_reporting",
   "priority_support",
   "hipaa",
+  "scheduling",
 ] as const;
 
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
@@ -21,6 +22,7 @@ export const PLAN_FEATURE_LABELS: Record<PlanFeature, string> = {
   custom_reporting: "Custom reports & dashboards",
   priority_support: "Priority support",
   hipaa: "HIPAA mode & BAA",
+  scheduling: "Booking pages & calendar sync",
 };
 
 export type PlanEntitlement = {
@@ -32,7 +34,10 @@ export type PlanEntitlement = {
 // never a ceiling. The ceiling is subscription.seats, resolved below.
 export const PLAN_ENTITLEMENTS = {
   essentials: { seats: 10, features: [] },
-  growth: { seats: 25, features: ["ai", "export", "advanced_analytics"] },
+  growth: {
+    seats: 25,
+    features: ["ai", "export", "advanced_analytics", "scheduling"],
+  },
   scale: {
     seats: 50,
     features: [
@@ -42,6 +47,7 @@ export const PLAN_ENTITLEMENTS = {
       "custom_reporting",
       "priority_support",
       "hipaa",
+      "scheduling",
     ],
   },
 } as const satisfies Record<string, PlanEntitlement>;
@@ -191,9 +197,14 @@ export const parseCustomLimits = (value: unknown): CustomLimits | null => {
     return null;
   }
 
-  const features = Array.isArray(raw.features)
+  const listed = Array.isArray(raw.features)
     ? raw.features.filter(isPlanFeature)
     : [];
+
+  // Contracts signed before scheduling was gated already had it, so every contract keeps it.
+  const features = listed.includes("scheduling")
+    ? listed
+    : [...listed, "scheduling" as const];
 
   return { seats, features };
 };

@@ -12,10 +12,15 @@ import {
   LocationType,
   Prisma,
 } from "@prisma/client";
-import { NOTIFICATION_ENTITY, NOTIFICATION_TYPE } from "@dashboard/shared";
+import {
+  entitlementHasFeature,
+  NOTIFICATION_ENTITY,
+  NOTIFICATION_TYPE,
+} from "@dashboard/shared";
 import { randomBytes } from "crypto";
 import type { z } from "zod";
 import { appConfig } from "../../config/app-config";
+import { getOrganizationEntitlement } from "../../guard/subscription/subscription.guard";
 import { sendEmail } from "../../lib/aws/ses";
 import { prisma } from "../../lib/prisma/prisma";
 import { BookingCanceledEmail } from "../../react-email/booking-canceled-email";
@@ -406,6 +411,7 @@ export class BookingService {
       include: { user: { select: { name: true } } },
     });
     if (!page) throw new NotFoundException("Booking page not found");
+    await this.assertScheduling(page.organizationId);
 
     const [organization, calendarConnected] = await Promise.all([
       prisma.organization.findFirst({
@@ -736,6 +742,7 @@ export class BookingService {
       throw new BadRequestException("This booking is no longer active");
     }
 
+    await this.assertScheduling(booking.organizationId);
     const page = booking.bookingPage;
     const nextStart = new Date(startTime);
     if (Number.isNaN(nextStart.getTime())) {
@@ -895,7 +902,16 @@ export class BookingService {
       include: { availability: true },
     });
     if (!page) throw new NotFoundException("Booking page not found");
+    await this.assertScheduling(page.organizationId);
     return page;
+  }
+
+  // A plan without scheduling turns its public pages off, reading as not found.
+  private async assertScheduling(organizationId: string) {
+    const entitlement = await getOrganizationEntitlement(organizationId);
+    if (!entitlementHasFeature(entitlement, "scheduling")) {
+      throw new NotFoundException("Booking page not found");
+    }
   }
 
   private formatFor(timezone: string, at: Date) {

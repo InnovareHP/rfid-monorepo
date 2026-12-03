@@ -1,3 +1,5 @@
+import { useEntitlement } from "@/hooks/use-entitlement";
+import { useParams } from "@tanstack/react-router";
 import {
   EmailAttachmentsField,
   emailAttachmentsSchema,
@@ -234,9 +236,13 @@ export function ActivityTab({
     queryFn: getOutlookStatus,
   });
 
+  const { team } = useParams({ strict: false });
+  // Without calendar sync on the plan, meetings are logged without a calendar event.
+  const canUseScheduling = useEntitlement(team ?? "").has("scheduling");
   const { data: calendarStatus } = useQuery({
     queryKey: ["calendar-status"],
     queryFn: getCalendarConnectionStatus,
+    enabled: canUseScheduling,
   });
 
   const { data: faxStatus } = useQuery({

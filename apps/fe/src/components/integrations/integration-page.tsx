@@ -37,7 +37,8 @@ import {
   TabsContent,
 } from "@dashboard/ui/components/tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { useEntitlement } from "@/hooks/use-entitlement";
 import type { IntegrationTab } from "@/components/integrations/integration-tabs";
 import { Calendar, Copy, Inbox, Mail, Printer } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -52,6 +53,9 @@ export default function IntegrationPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const search = useSearch({ from: "/_team/$team/integrations" });
+  const { team } = useParams({ from: "/_team/$team/integrations" });
+  // Calendar sync is a paid feature, so the tab is hidden rather than refused.
+  const canUseScheduling = useEntitlement(team).has("scheduling");
 
   // Inbound ingest is optional infrastructure: the card only exists once it is set up.
   const ingestAddressQuery = useQuery({
@@ -121,6 +125,7 @@ export default function IntegrationPage() {
   const calendarStatusQuery = useQuery({
     queryKey: ["calendar-status"],
     queryFn: getCalendarConnectionStatus,
+    enabled: canUseScheduling,
   });
 
   const connectGoogleCalendarMutation = useMutation({
@@ -257,7 +262,10 @@ export default function IntegrationPage() {
     search.tab ??
     (search.google_calendar || search.outlook_calendar ? "calendar" : "email");
   const activeTab: IntegrationTab =
-    requestedTab === "phone" && !aircallEnabled ? "email" : requestedTab;
+    (requestedTab === "phone" && !aircallEnabled) ||
+    (requestedTab === "calendar" && !canUseScheduling)
+      ? "email"
+      : requestedTab;
 
   const faxKeyReady = faxApiKey.trim().length >= 10;
 
@@ -294,9 +302,11 @@ export default function IntegrationPage() {
         >
           <SegmentedTabsList>
             <SegmentedTabsTrigger value="email">Email</SegmentedTabsTrigger>
-            <SegmentedTabsTrigger value="calendar">
-              Calendar
-            </SegmentedTabsTrigger>
+            {canUseScheduling && (
+              <SegmentedTabsTrigger value="calendar">
+                Calendar
+              </SegmentedTabsTrigger>
+            )}
             <SegmentedTabsTrigger value="fax">Fax</SegmentedTabsTrigger>
             {aircallEnabled && (
               <SegmentedTabsTrigger value="phone">Phone</SegmentedTabsTrigger>
