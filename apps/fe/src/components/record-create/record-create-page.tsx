@@ -9,6 +9,7 @@ import {
 } from "@/components/reusable-table/searchable-select";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { toFieldOptions } from "@/lib/helper/field-options";
+import { linkTargetCreateHref } from "@/lib/helper/link-target";
 import { moduleOptionHref } from "@/lib/helper/module-route";
 import { placeholderFor } from "@/lib/helper/field-placeholder";
 import { getLinkCandidates } from "@/services/board/board-module-service";
@@ -641,6 +642,30 @@ const RecordField = ({
     optionChoices.length === 0 &&
     !debouncedSearch;
 
+  const linkCreateHref =
+    linkTargetModule && team
+      ? linkTargetCreateHref(linkTargetModule, team)
+      : null;
+
+  // A link field can only pick existing records, so an empty target says to add one first.
+  const linkWarning =
+    linkCreateHref &&
+    !!linkRecords &&
+    linkChoices.length === 0 &&
+    !debouncedSearch ? (
+      <span className="text-xs font-normal text-warning">
+        No records yet -{" "}
+        <a
+          href={linkCreateHref}
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold underline underline-offset-2"
+        >
+          add a record first
+        </a>
+      </span>
+    ) : null;
+
   const optionsWarning =
     hasNoOptions && layout?.required ? (
       <span className="text-xs font-normal text-warning">
@@ -667,6 +692,7 @@ const RecordField = ({
         <span className="text-destructive"> *</span>
       )}
       {optionsWarning}
+      {linkWarning}
     </FormLabel>
   );
 

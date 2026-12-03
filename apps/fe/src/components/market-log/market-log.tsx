@@ -1,3 +1,4 @@
+import { LinkTargetEmpty } from "@/components/record-create/link-target-empty";
 import { WriteGate } from "@/components/write-gate";
 import ColumnFilter from "@/components/master-list/column-filter";
 import { useLogDelete, useLogTable } from "@/hooks/use-log-table";
@@ -41,6 +42,7 @@ import {
 import { Textarea } from "@dashboard/ui/components/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useParams } from "@tanstack/react-router";
 import {
   Building2,
   Loader2,
@@ -104,6 +106,7 @@ const MarketLogPage = () => {
     }));
   };
 
+  const { team } = useParams({ strict: false });
   const [marketLogsQuery, facilityOptionsQuery] = useQueries({
     queries: [
       {
@@ -251,11 +254,23 @@ const MarketLogPage = () => {
                             <SelectValue placeholder="Select Facility" />
                           </SelectTrigger>
                           <SelectContent>
-                            {facilityOptionsQuery.data?.map((option: any) => (
-                              <SelectItem key={option.id} value={option.value}>
-                                {option.value}
-                              </SelectItem>
-                            ))}
+                            {facilityOptionsQuery.data?.length ? (
+                              facilityOptionsQuery.data.map((option: any) => (
+                                <SelectItem
+                                  key={option.id}
+                                  value={option.value}
+                                >
+                                  {option.value}
+                                </SelectItem>
+                              ))
+                            ) : (
+                              <LinkTargetEmpty
+                                targetModule="LEAD"
+                                team={team as string}
+                                search=""
+                                fieldLabel="Facilities"
+                              />
+                            )}
                           </SelectContent>
                         </Select>
                       </FormControl>
