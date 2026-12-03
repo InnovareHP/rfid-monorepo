@@ -103,12 +103,10 @@ export const KNOWLEDGE_BASE_ITEMS = [
 ];
 
 export const FOOTER_LINKS = [
-  "Feedback",
-  "Privacy",
-  "Terms of use",
-  "Security",
-  "DPA",
-  "AI Disclaimer",
+  { label: "Feedback", href: "mailto:support@refidly.com?subject=Feedback" },
+  { label: "Privacy", href: "https://refidly.com/privacy-policy" },
+  { label: "Terms of use", href: "https://refidly.com/customer-agreement" },
+  { label: "Security", href: "https://refidly.com/security" },
 ];
 
 export const AI_WELCOME_MESSAGE =
@@ -145,12 +143,6 @@ export const FOOTER_COPYRIGHT = "© Refidly. All rights reserved.";
 export const LOGO_ALT_TEXT = "Refidly";
 
 // Header / nav
-export const DEFAULT_LANGUAGE_LABEL = "EN";
-export const LANGUAGE_OPTIONS = [
-  { label: "English" },
-  { label: "Español" },
-  { label: "Français" },
-] as const;
 export const CONTACT_US_LABEL = "Contact Us";
 export const USER_MENU_LABEL = "User name";
 export const ACCOUNT_LABEL = "Account";

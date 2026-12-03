@@ -1,12 +1,15 @@
 import { authClient } from "@/lib/auth-client";
 import { DASHBOARD_URL, ROLES } from "@/lib/contant";
 import {
-  DEFAULT_LANGUAGE_LABEL,
   FOOTER_COPYRIGHT,
   FOOTER_LINKS,
-  LANGUAGE_OPTIONS,
   LOGO_ALT_TEXT,
 } from "@dashboard/shared";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@dashboard/ui/components/avatar";
 import { Button } from "@dashboard/ui/components/button";
 import {
   DropdownMenu,
@@ -83,41 +86,17 @@ export function SupportLayout({ children }: SupportLayoutProps) {
                 className="h-9 w-auto object-contain"
               />
             </Link>
-            <div
-              className="h-6 w-px bg-brand-rail-foreground/40 shrink-0"
-              aria-hidden
-            />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="cursor-pointer text-brand-rail-foreground hover:bg-brand-rail-foreground/10 hover:text-brand-rail-foreground gap-1 shrink-0"
-                >
-                  {DEFAULT_LANGUAGE_LABEL}
-                  <ChevronDown className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className={dropdownContentClass}
-                sideOffset={dropdownSideOffset}
-              >
-                {LANGUAGE_OPTIONS.map((opt) => (
-                  <DropdownMenuItem key={opt.label}>
-                    {opt.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
           <nav className="hidden md:flex items-center gap-1 shrink-0">
             <Button
+              asChild
               variant="ghost"
               size="sm"
               className="cursor-pointer text-brand-rail-foreground hover:bg-brand-rail-foreground/10 hover:text-brand-rail-foreground"
             >
-              Contact Us
+              <Link to="/$lang" params={{ lang }}>
+                Contact Us
+              </Link>
             </Button>
             {user ? (
               <DropdownMenu>
@@ -127,11 +106,12 @@ export function SupportLayout({ children }: SupportLayoutProps) {
                     size="sm"
                     className="cursor-pointer text-brand-rail-foreground hover:bg-brand-rail-foreground/10 hover:text-brand-rail-foreground gap-1"
                   >
-                    <img
-                      src={user.image ?? ""}
-                      alt={user.name ?? ""}
-                      className="size-6 rounded-full object-cover"
-                    />
+                    <Avatar className="size-6">
+                      <AvatarImage src={user.image ?? undefined} alt="" />
+                      <AvatarFallback className="text-xs text-foreground">
+                        {user.name?.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
                     {user.name}
                     <ChevronDown className="size-4" />
                   </Button>
@@ -209,47 +189,60 @@ export function SupportLayout({ children }: SupportLayoutProps) {
               className={dropdownContentClass}
               sideOffset={dropdownSideOffset}
             >
-              <DropdownMenuGroup>
-                {isSuperAdmin ? (
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin" className="cursor-pointer">
-                      <LayoutDashboard className="size-4" />
-                      Admin Dashboard
-                    </Link>
-                  </DropdownMenuItem>
-                ) : isSupport ? (
-                  <DropdownMenuItem asChild>
-                    <Link to="/support" className="cursor-pointer">
-                      <LayoutDashboard className="size-4" />
-                      Support Dashboard
-                    </Link>
-                  </DropdownMenuItem>
-                ) : (
-                  <>
-                    <DropdownMenuItem asChild>
-                      <Link to={requestPath} className="cursor-pointer">
-                        <ClipboardList className="size-4" />
-                        My requests
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Mail className="size-4" />
-                      Contact Us
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={accountPath} className="cursor-pointer">
-                        <User className="size-4" />
-                        Account
-                      </Link>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout}>
-                <LogOut className="size-4" />
-                Sign out
+              <DropdownMenuItem asChild>
+                <Link to="/$lang" params={{ lang }} className="cursor-pointer">
+                  <Mail className="size-4" />
+                  Contact Us
+                </Link>
               </DropdownMenuItem>
+              {user ? (
+                <>
+                  <DropdownMenuGroup>
+                    {isSuperAdmin ? (
+                      <DropdownMenuItem asChild>
+                        <Link to="/admin" className="cursor-pointer">
+                          <LayoutDashboard className="size-4" />
+                          Admin Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                    ) : isSupport ? (
+                      <DropdownMenuItem asChild>
+                        <Link to="/support" className="cursor-pointer">
+                          <LayoutDashboard className="size-4" />
+                          Support Dashboard
+                        </Link>
+                      </DropdownMenuItem>
+                    ) : (
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link to={requestPath} className="cursor-pointer">
+                            <ClipboardList className="size-4" />
+                            My requests
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link to={accountPath} className="cursor-pointer">
+                            <User className="size-4" />
+                            Account
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="size-4" />
+                    Sign out
+                  </DropdownMenuItem>
+                </>
+              ) : (
+                <DropdownMenuItem asChild>
+                  <a href={`${DASHBOARD_URL}/login`} className="cursor-pointer">
+                    <LogIn className="size-4" />
+                    Login
+                  </a>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -261,13 +254,16 @@ export function SupportLayout({ children }: SupportLayoutProps) {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 max-w-[1920px] mx-auto text-xs sm:text-sm text-muted-foreground text-center sm:text-left">
           <span>{FOOTER_COPYRIGHT}</span>
           <nav className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 sm:gap-x-6 gap-y-2">
-            {FOOTER_LINKS.map((label) => (
+            {FOOTER_LINKS.map(({ label, href }) => (
               <Button
                 key={label}
+                asChild
                 variant="link"
                 className="cursor-pointer text-muted-foreground h-auto p-0 text-sm font-normal"
               >
-                {label}
+                <a href={href} target="_blank" rel="noreferrer">
+                  {label}
+                </a>
               </Button>
             ))}
           </nav>
