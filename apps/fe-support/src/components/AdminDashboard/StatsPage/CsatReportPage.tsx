@@ -1,3 +1,4 @@
+import { ExportCsvButton } from "@/components/Reusable/ExportCsvButton";
 import { exportToCsv } from "@/lib/export-csv";
 import { getTicketRatings } from "@/services/support/support-service";
 import type { TicketRatingRow } from "@dashboard/shared";
@@ -6,7 +7,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@dashboard/ui/components/avatar";
-import { Button } from "@dashboard/ui/components/button";
 import {
   Card,
   CardContent,
@@ -15,7 +15,7 @@ import {
 } from "@dashboard/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Download, ExternalLink, MessageSquare, Star } from "lucide-react";
+import { ExternalLink, MessageSquare, Star } from "lucide-react";
 import { useState } from "react";
 import { ReusableTable } from "../../ReusableTable/ReusableTable";
 
@@ -177,13 +177,11 @@ export function CsatReportPage() {
                 </CardContent>
               </Card>
             )}
-            <Button
-              variant="outline"
-              size="sm"
+            <ExportCsvButton<TicketRatingRow>
               className="gap-1.5"
               disabled={ratings.length === 0}
-              onClick={() =>
-                exportToCsv("csat-ratings", ratings, [
+              onExport={(columns) => exportToCsv("csat-ratings", ratings, columns)}
+              columns={[
                   {
                     header: "Ticket #",
                     value: (r) => r.supportTicket.ticketNumber,
@@ -207,12 +205,8 @@ export function CsatReportPage() {
                         year: "numeric",
                       }),
                   },
-                ])
-              }
-            >
-              <Download className="h-4 w-4" />
-              Export CSV
-            </Button>
+                ]}
+            />
           </div>
         </div>
 

@@ -1,4 +1,5 @@
-import { exportToCsv } from "@/lib/export-csv";
+import { ExportCsvButton } from "@/components/Reusable/ExportCsvButton";
+import { exportToCsv, type CsvColumn } from "@/lib/export-csv";
 import { ROLES } from "@/lib/contant";
 import {
   getActivityLog,
@@ -12,7 +13,6 @@ import {
   AvatarImage,
 } from "@dashboard/ui/components/avatar";
 import { Badge } from "@dashboard/ui/components/badge";
-import { Button } from "@dashboard/ui/components/button";
 import { Input } from "@dashboard/ui/components/input";
 import {
   Select,
@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@dashboard/ui/components/select";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ClipboardList, Download, Search } from "lucide-react";
+import { ClipboardList, Search } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ReusableTable } from "../../ReusableTable/ReusableTable";
@@ -30,6 +30,19 @@ import { ACTION_META, ACTION_OPTIONS } from "./activity-log-actions";
 
 // Matches ACTIVITY_LOG_MAX_TAKE in the API, which caps a single page.
 const EXPORT_LIMIT = 5000;
+
+const EXPORT_COLUMNS: CsvColumn<ActivityLogEntry>[] = [
+  { header: "Date", value: (row) => formatDateTime(row.createdAt) },
+  { header: "Admin", value: (row) => row.admin.name },
+  {
+    header: "Action",
+    value: (row) => ACTION_META[row.action]?.label ?? row.action,
+  },
+  { header: "Target user", value: (row) => row.targetUser?.name ?? "" },
+  { header: "Target organization", value: (row) => row.targetOrgId ?? "" },
+  { header: "Details", value: (row) => row.details ?? "" },
+  { header: "IP address", value: (row) => row.ipAddress ?? "" },
+];
 
 export function ActivityLogPage() {
   const [filterMeta, setFilterMeta] = useState({
@@ -70,20 +83,10 @@ export function ActivityLogPage() {
   });
 
   const exportMutation = useMutation({
-    mutationFn: () => getActivityLog({ page: 1, take: EXPORT_LIMIT, ...activeFilters }),
-    onSuccess: (result) => {
-      exportToCsv("admin-activity-log", result.logs, [
-        { header: "Date", value: (row) => formatDateTime(row.createdAt) },
-        { header: "Admin", value: (row) => row.admin.name },
-        {
-          header: "Action",
-          value: (row) => ACTION_META[row.action]?.label ?? row.action,
-        },
-        { header: "Target user", value: (row) => row.targetUser?.name ?? "" },
-        { header: "Target organization", value: (row) => row.targetOrgId ?? "" },
-        { header: "Details", value: (row) => row.details ?? "" },
-        { header: "IP address", value: (row) => row.ipAddress ?? "" },
-      ]);
+    mutationFn: (_columns: CsvColumn<ActivityLogEntry>[]) =>
+      getActivityLog({ page: 1, take: EXPORT_LIMIT, ...activeFilters }),
+    onSuccess: (result, columns) => {
+      exportToCsv("admin-activity-log", result.logs, columns);
 
       if (result.total > result.logs.length) {
         toast.warning(
@@ -181,14 +184,12 @@ export function ActivityLogPage() {
               Audit trail of all admin actions
             </p>
           </div>
-          <Button
-            variant="outline"
-            onClick={() => exportMutation.mutate()}
-            disabled={exportMutation.isPending || !data?.total}
-          >
-            <Download className="h-4 w-4" />
-            {exportMutation.isPending ? "Exporting..." : "Export CSV"}
-          </Button>
+          <ExportCsvButton
+            columns={EXPORT_COLUMNS}
+            onExport={(columns) => exportMutation.mutate(columns)}
+            pending={exportMutation.isPending}
+            disabled={!data?.total}
+          />
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">

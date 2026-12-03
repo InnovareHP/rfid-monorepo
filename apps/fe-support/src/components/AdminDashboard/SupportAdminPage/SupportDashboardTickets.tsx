@@ -1,5 +1,6 @@
 import { cn } from "@dashboard/ui/lib/utils";
 import { SlaBadge } from "./SlaBadge";
+import { ExportCsvButton } from "@/components/Reusable/ExportCsvButton";
 import { exportToCsv } from "@/lib/export-csv";
 import {
   deleteSupportTicket,
@@ -48,7 +49,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUpDown,
   Calendar,
-  Download,
   Eye,
   MoreHorizontal,
   RefreshCw,
@@ -416,13 +416,11 @@ export function SupportDashboardTickets() {
               </SelectContent>
             </Select>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
+          <ExportCsvButton<(typeof tickets)[number]>
             className="gap-1.5 shrink-0"
             disabled={tickets.length === 0}
-            onClick={() =>
-              exportToCsv("support-tickets", tickets, [
+            onExport={(columns) => exportToCsv("support-tickets", tickets, columns)}
+            columns={[
                 { header: "Ticket #", value: (r) => r.ticketNumber },
                 { header: "Subject", value: (r) => r.subject },
                 { header: "Category", value: (r) => r.category },
@@ -440,12 +438,8 @@ export function SupportDashboardTickets() {
                   header: "Created At",
                   value: (r) => new Date(r.createdAt).toLocaleString("en-US"),
                 },
-              ])
-            }
-          >
-            <Download className="h-4 w-4" />
-            Export CSV
-          </Button>
+              ]}
+          />
         </div>
 
         <ReusableTable
