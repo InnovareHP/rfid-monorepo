@@ -1,6 +1,9 @@
 import { useEntitlement } from "@/hooks/use-entitlement";
 import { useSubscriptionState } from "@/hooks/use-subscription-state";
-import { subscriptionBadgeVariant } from "@/lib/helper/subscription-badge";
+import {
+  subscriptionBadgeVariant,
+  subscriptionStatusLabel,
+} from "@/lib/helper/subscription-badge";
 import { formatCapitalize } from "@dashboard/shared";
 import { Badge } from "@dashboard/ui/components/badge";
 import { useSidebar } from "@dashboard/ui/components/sidebar";
@@ -10,7 +13,7 @@ import { Link } from "@tanstack/react-router";
 // sidebar is a rail, where there is no room for either word.
 export function PlanChip({ organizationId }: { organizationId: string }) {
   const { label } = useEntitlement(organizationId);
-  const { status } = useSubscriptionState(organizationId);
+  const { status, trialDaysLeft } = useSubscriptionState(organizationId);
   const { state } = useSidebar();
 
   if (state === "collapsed") return null;
@@ -23,7 +26,7 @@ export function PlanChip({ organizationId }: { organizationId: string }) {
       <span className="truncate font-medium">{formatCapitalize(label)}</span>
 
       <Badge variant={subscriptionBadgeVariant(status)}>
-        {formatCapitalize(status ?? "none")}
+        {subscriptionStatusLabel(status, trialDaysLeft)}
       </Badge>
     </Link>
   );

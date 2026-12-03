@@ -1,4 +1,8 @@
-import { subscriptionBadgeVariant } from "@/lib/helper/subscription-badge";
+import { useSubscriptionState } from "@/hooks/use-subscription-state";
+import {
+  subscriptionBadgeVariant,
+  subscriptionStatusLabel,
+} from "@/lib/helper/subscription-badge";
 import { BillingAwaitingOwner } from "@/components/billing/billing-awaiting-owner";
 import { BillingTopBar } from "@/components/billing/billing-top-bar";
 import { ContractAwaitingPayment } from "@/components/billing/contract-awaiting-payment";
@@ -93,6 +97,7 @@ export function BillingPage({
   // Stripe has stopped collecting, so the page explains what happens to the
   // records rather than showing a billing date that has already passed.
   const isReadOnly = accessForStatus(subscriptions?.status) === "read_only";
+  const { trialDaysLeft } = useSubscriptionState(activeOrganizationId);
 
   const billingInfo = subscriptions && {
     currentPlan: subscriptions?.plan,
@@ -246,7 +251,7 @@ export function BillingPage({
                 </span>
 
                 <Badge variant={subscriptionBadgeVariant(billingInfo.status)}>
-                  {formatCapitalize(billingInfo.status)}
+                  {subscriptionStatusLabel(billingInfo.status, trialDaysLeft)}
                 </Badge>
               </div>
 
