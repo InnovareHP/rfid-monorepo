@@ -1,11 +1,13 @@
-import { FilterComponent } from "@/components/master-list/filter-component";
+import { Button } from "@dashboard/ui/components/button";
 import { getBoardFieldsByModule } from "@/services/marketing/blast-service";
 import type { AudienceFilter } from "@/services/marketing/group-service";
+import type { FilterOperator } from "@dashboard/shared";
 import { DatePicker } from "@dashboard/ui/components/date-picker";
 import { Input } from "@dashboard/ui/components/input";
 import { Label } from "@dashboard/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
+import { GroupFieldCondition } from "./group-field-condition";
 
 type GroupAudienceFilterProps = {
   moduleType: string;
@@ -42,8 +44,15 @@ export const GroupAudienceFilter = ({
     onChange({ ...audienceFilter, filter: nextFilter });
   };
 
+  const updateOperator = (fieldId: string, operator: FilterOperator) =>
+    onChange({
+      ...audienceFilter,
+      operators: { ...audienceFilter.operators, [fieldId]: operator },
+    });
+
   const hasFilters =
     Object.keys(audienceFilter.filter).length > 0 ||
+    Object.keys(audienceFilter.operators ?? {}).length > 0 ||
     Boolean(audienceFilter.search) ||
     Boolean(audienceFilter.boardDateFrom) ||
     Boolean(audienceFilter.boardDateTo);
@@ -92,32 +101,38 @@ export const GroupAudienceFilter = ({
       </section>
 
       {fields.length > 0 && (
-        <section className="space-y-4">
+        <section className="space-y-3">
           <GroupHeading title="Record Fields" />
+          <p className="text-xs text-muted-foreground">
+            Records must match every condition you fill in. Leave a value blank
+            to ignore that field.
+          </p>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="divide-y divide-border rounded-lg border border-border bg-card">
             {fields.map((col) => (
-              <div key={col.id} className="space-y-2">
-                <Label>{col.name}</Label>
-                <FilterComponent
-                  col={col}
-                  filterMeta={{ filter: audienceFilter.filter }}
-                  updateFilter={updateFilter}
-                />
-              </div>
+              <GroupFieldCondition
+                key={col.id}
+                col={col}
+                filter={audienceFilter.filter}
+                operator={audienceFilter.operators?.[col.id]}
+                onValueChange={updateFilter}
+                onOperatorChange={updateOperator}
+              />
             ))}
           </div>
         </section>
       )}
 
       {hasFilters && (
-        <button
+        <Button
           type="button"
+          variant="link"
+          size="sm"
+          className="px-0"
           onClick={() => onChange({ filter: {} })}
-          className="text-sm font-medium text-primary hover:underline"
         >
-          Clear All Filters
-        </button>
+          Clear all filters
+        </Button>
       )}
     </div>
   );

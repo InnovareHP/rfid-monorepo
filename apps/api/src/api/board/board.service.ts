@@ -64,7 +64,11 @@ import { BoardNotifyService } from "./board-notify.service";
 import { BoardGateway } from "./board.gateway";
 import { CsvNewColumnsSchema } from "./dto/board.dto";
 import { UpdateContactDto } from "./dto/board.schema";
-import { EmailDispatchService } from "./email-dispatch.service";
+import {
+  AttachmentRef,
+  EmailDispatchService,
+  parseAttachments,
+} from "./email-dispatch.service";
 
 // Trailing window that marks a record as an active partner
 const ACTIVE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
@@ -641,10 +645,7 @@ export class BoardService {
 
   // Four dates per record, each already stored somewhere: the last completed
   // activity, the linked referral, the next open follow-up, and the assignee.
-  private async buildFollowUpRows(
-    recordIds: string[],
-    organizationId: string
-  ) {
+  private async buildFollowUpRows(recordIds: string[], organizationId: string) {
     if (recordIds.length === 0) return [];
 
     const [records, lastContacted, pending, relations] = await Promise.all([
@@ -4575,8 +4576,14 @@ export class BoardService {
     organizationId: string,
     userId: string,
     moduleType: string,
-    sendVia?: string
+    sendVia: string | undefined,
+    attachments: AttachmentRef[]
   ) {
+    this.emailDispatchService.assertOwnedAttachments(
+      attachments,
+      organizationId
+    );
+
     const job = await this.bulkEmailQueue.add("bulk-send", {
       recordIds,
       emailSubject,
@@ -4585,6 +4592,7 @@ export class BoardService {
       userId,
       moduleType,
       sendVia,
+      attachments,
     });
 
     return { jobId: job.id, message: "Bulk email queued" };
@@ -4633,6 +4641,9 @@ export class BoardService {
         recipientEmail: a.recipientEmail,
         emailSubject: a.emailSubject,
         emailBody: a.emailBody,
+        attachments: parseAttachments(a.emailAttachments).map(({ name }) => ({
+          name,
+        })),
         emailSentAt: a.emailSentAt,
         senderEmail: a.senderEmail,
         faxNumber: a.faxNumber,
@@ -4651,6 +4662,55 @@ export class BoardService {
     };
   }
 
+  // Org-wide sent-mail log; subjects and recipients are encrypted, so no DB search.
+  async getSentEmails(organizationId: string, page: number, limit: number) {
+    const where: Prisma.ActivityWhereInput = {
+      organizationId,
+      activityType: "EMAIL",
+      emailSentAt: { not: null },
+      record: { isDeleted: false },
+    };
+
+    const [emails, total] = await Promise.all([
+      prisma.activity.findMany({
+        where,
+        select: {
+          id: true,
+          recipientEmail: true,
+          emailSubject: true,
+          emailSentAt: true,
+          senderEmail: true,
+          openCount: true,
+          lastOpenedAt: true,
+          creator: { select: { name: true } },
+          record: {
+            select: {
+              id: true,
+              recordName: true,
+              moduleType: true,
+              module: { select: { key: true } },
+            },
+          },
+        },
+        orderBy: { emailSentAt: "desc" },
+        take: limit,
+        skip: (page - 1) * limit,
+      }),
+      prisma.activity.count({ where }),
+    ]);
+
+    return {
+      data: emails.map(({ creator, record, ...email }) => ({
+        ...email,
+        sentBy: creator.name,
+        recordId: record.id,
+        recordName: record.recordName,
+        moduleType: record.module?.key ?? record.moduleType,
+      })),
+      total,
+    };
+  }
+
   async createActivity(
     data: {
       recordId?: string;
@@ -4661,12 +4721,18 @@ export class BoardService {
       recipientEmail?: string;
       emailSubject?: string;
       emailBody?: string;
+      emailAttachments?: AttachmentRef[];
       send_via?: string;
     },
     organizationId: string,
     userId: string
   ) {
     const recordId = data.recordId!;
+    const attachments = data.emailAttachments ?? [];
+    this.emailDispatchService.assertOwnedAttachments(
+      attachments,
+      organizationId
+    );
     const title = data.title!;
     const activityType = data.activityType!;
 
@@ -4684,6 +4750,9 @@ export class BoardService {
         recipientEmail: data.recipientEmail,
         emailSubject: data.emailSubject,
         emailBody: data.emailBody,
+        emailAttachments: attachments.length
+          ? JSON.stringify(attachments)
+          : null,
         recordId: recordId,
         createdBy: userId,
         organizationId: organizationId,
@@ -4886,8 +4955,13 @@ export class BoardService {
         recipientName: activity.record.recordName,
         body,
         layout: "ACTIVITY",
+        organizationId,
         senderName: activity.creator.name,
         sendVia: emailOverrides?.send_via,
+        attachments: await this.emailDispatchService.loadAttachments(
+          parseAttachments(activity.emailAttachments),
+          organizationId
+        ),
       });
 
       updateData.emailSentAt = new Date();

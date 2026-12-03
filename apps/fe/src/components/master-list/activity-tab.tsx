@@ -1,3 +1,8 @@
+import {
+  EmailAttachmentsField,
+  emailAttachmentsSchema,
+} from "@/components/reusable-table/email-attachments-field";
+import { RichTextEditor } from "@/components/marketing/blasts/rich-text-editor";
 import { boardQueryKey } from "@/lib/helper/board-query-key";
 import { resolveFaxAutofill } from "@/lib/helper/fax-autofill";
 import {
@@ -18,9 +23,11 @@ import {
   getSpecificLead,
   type Activity,
 } from "@/services/lead/lead-service";
-import { getSpecificReferral } from "@/services/referral/referral-service";
-import { updateModuleRecord } from "@/services/board/board-module-service";
-import { formatDateTime } from "@dashboard/shared";
+import {
+  type CrmModuleType,
+  updateModuleRecord,
+} from "@/services/board/board-module-service";
+import { formatDateTime, sanitizeRichText } from "@dashboard/shared";
 import { Badge } from "@dashboard/ui/components/badge";
 import { Button } from "@dashboard/ui/components/button";
 import { Calendar } from "@dashboard/ui/components/calendar";
@@ -70,6 +77,7 @@ import {
   Trash2,
   Users,
   X,
+  Paperclip,
 } from "lucide-react";
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -170,6 +178,7 @@ const activitySchema = z
     recipientEmail: z.string().optional(),
     emailSubject: z.string().optional(),
     emailBody: z.string().optional(),
+    emailAttachments: emailAttachmentsSchema,
     sendVia: z.enum(["AUTO", "GMAIL", "OUTLOOK"]).optional(),
     meetingEndDate: z.date().optional(),
     calendarProvider: z.enum(["google", "outlook"]).optional(),
@@ -204,7 +213,7 @@ export function ActivityTab({
 }: {
   recordId: string;
   enabled: boolean;
-  moduleType: "LEAD" | "REFERRAL";
+  moduleType: CrmModuleType;
 }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = React.useState(false);
@@ -235,13 +244,11 @@ export function ActivityTab({
     queryFn: getFaxIntegrationStatus,
   });
 
-  const isReferral = moduleType === "REFERRAL";
+  // Record keys follow the module name: ["lead", id], ["referral", id], ["contact", id].
+  const recordKey = moduleType.toLowerCase();
   const { data: recordData } = useQuery({
-    queryKey: [isReferral ? "referral" : "lead", recordId],
-    queryFn: () =>
-      isReferral
-        ? getSpecificReferral(recordId, "REFERRAL")
-        : getSpecificLead(recordId, "LEAD"),
+    queryKey: [recordKey, recordId],
+    queryFn: () => getSpecificLead(recordId, moduleType),
     enabled: enabled && !!recordId,
   });
   const { faxFieldId, existingFax } = resolveFaxAutofill(
@@ -287,21 +294,12 @@ export function ActivityTab({
 
   const faxWriteBackMutation = useMutation({
     mutationFn: ({ fieldId, value }: { fieldId: string; value: string }) =>
-      updateModuleRecord(
-        isReferral ? "REFERRAL" : "LEAD",
-        recordId,
-        fieldId,
-        value
-      ),
+      updateModuleRecord(moduleType, recordId, fieldId, value),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [recordKey, recordId] });
+      queryClient.invalidateQueries({ queryKey: boardQueryKey(moduleType) });
       queryClient.invalidateQueries({
-        queryKey: [isReferral ? "referral" : "lead", recordId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: boardQueryKey(isReferral ? "REFERRAL" : "LEAD"),
-      });
-      queryClient.invalidateQueries({
-        queryKey: [isReferral ? "referral-history" : "lead-history", recordId],
+        queryKey: [`${recordKey}-history`, recordId],
       });
     },
     onError: () =>
@@ -364,6 +362,7 @@ export function ActivityTab({
       recipientEmail: "",
       emailSubject: "",
       emailBody: "",
+      emailAttachments: [],
       sendVia: "AUTO",
       faxNumber: "",
       faxFile: undefined,
@@ -444,6 +443,8 @@ export function ActivityTab({
           : undefined,
       emailBody:
         data.activityType === "EMAIL" ? data.emailBody || undefined : undefined,
+      emailAttachments:
+        data.activityType === "EMAIL" ? data.emailAttachments : undefined,
       send_via: data.activityType === "EMAIL" ? data.sendVia : undefined,
     });
   };
@@ -647,10 +648,27 @@ export function ActivityTab({
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Textarea
-                            {...field}
-                            placeholder="Email body"
-                            rows={3}
+                          <RichTextEditor
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            variant="full"
+                            allowImages
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={control}
+                    name="emailAttachments"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <EmailAttachmentsField
+                            value={field.value}
+                            onChange={field.onChange}
                           />
                         </FormControl>
                         <FormMessage />
@@ -1031,9 +1049,12 @@ function ActivityCard({
             </div>
 
             {activity.description && (
-              <p className="text-sm text-muted-foreground mt-1.5">
-                {activity.description}
-              </p>
+              <div
+                className="mt-1.5 line-clamp-3 whitespace-pre-line text-sm text-muted-foreground [&_img]:hidden"
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeRichText(activity.description),
+                }}
+              />
             )}
           </div>
 
@@ -1132,6 +1153,16 @@ function ActivityCard({
               Sent{activity.senderEmail ? ` via ${activity.senderEmail}` : ""}
             </span>
           )}
+
+          {activity.attachments?.map((file) => (
+            <span
+              key={file.name}
+              className="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+            >
+              <Paperclip className="h-3 w-3" />
+              {file.name}
+            </span>
+          ))}
 
           {activity.openCount > 0 && (
             <span className="text-xs text-info bg-info/10 px-2 py-0.5 rounded-md font-medium flex items-center gap-1">

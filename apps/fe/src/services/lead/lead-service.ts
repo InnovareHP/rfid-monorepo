@@ -403,6 +403,7 @@ export const sendBulkEmail = async (data: {
   emailSubject: string;
   emailBody: string;
   moduleType?: string;
+  attachments?: { key: string; name: string }[];
   send_via?: "AUTO" | "GMAIL" | "OUTLOOK";
 }) => {
   const response = await axiosClient.post("/api/boards/bulk-email", data, {
@@ -410,7 +411,7 @@ export const sendBulkEmail = async (data: {
       moduleType: data.moduleType,
     },
   });
-  return response.data as { sent: number; skipped: number; errors: number };
+  return response.data as { jobId: string; message: string };
 };
 
 // Mirrors the ActivityType enum. FAX is displayable but not creatable here: a
@@ -430,6 +431,7 @@ export type CreatableActivityKind = Exclude<ActivityKind, "FAX">;
 
 export interface Activity {
   id: string;
+  attachments?: { name: string }[];
   title: string;
   description: string | null;
   activityType: ActivityKind;
@@ -476,6 +478,7 @@ export const createActivity = async (data: {
   recipientEmail?: string;
   emailSubject?: string;
   emailBody?: string;
+  emailAttachments?: { key: string; name: string }[];
   send_via?: "AUTO" | "GMAIL" | "OUTLOOK";
 }) => {
   const response = await axiosClient.post("/api/boards/activities", data);
