@@ -209,7 +209,10 @@ export function MasterListView({
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent variant="shell" className="max-w-5xl">
-          <div className="shrink-0 border-b bg-table-header px-4 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
+          <div
+            data-slot="dialog-header"
+            className="shrink-0 border-b bg-table-header px-4 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6"
+          >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="flex size-11 items-center justify-center rounded-lg border border-primary/20 bg-primary/10">
