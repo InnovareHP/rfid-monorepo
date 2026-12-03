@@ -7,7 +7,6 @@ import { can } from "@/lib/permissions";
 import type { CustomAnalyticDashboard } from "@/services/custom-analytics/custom-analytic-dashboard-service";
 import type { Member } from "better-auth/plugins/organization";
 import {
-  CalendarClock,
   ChartSpline,
   CircuitBoard,
   ClipboardList,
@@ -197,15 +196,6 @@ export function useNavItems(
           url: `/${activeOrganizationId}/tasks`,
           icon: ClipboardList,
         },
-        ...(can(memberData?.role, { log: ["read"] })
-          ? [
-              {
-                title: "Follow-ups",
-                url: `/${activeOrganizationId}/follow-ups`,
-                icon: CalendarClock,
-              },
-            ]
-          : []),
         {
           title: "Marketing Hub",
           icon: MailPlus,
@@ -251,7 +241,7 @@ export function useNavItems(
             },
           ],
         },
-        // Sent Emails is a History tab that liaisons can read without record history.
+        // Sent Emails and Follow-ups are History tabs liaisons can read without record history.
         ...(can(memberData?.role, { report: ["read"] }) ||
         can(memberData?.role, { log: ["read"] })
           ? [

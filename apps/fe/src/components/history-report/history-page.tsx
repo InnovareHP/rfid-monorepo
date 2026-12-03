@@ -5,6 +5,7 @@ import {
   SegmentedTabsList,
   SegmentedTabsTrigger,
 } from "@/components/segmented-tabs";
+import { FollowUpPage } from "@/components/follow-up/follow-up-page";
 import { SentEmailsPage } from "@/components/sent-emails/sent-emails-page";
 import { can } from "@/lib/permissions";
 import { Tabs, TabsContent } from "@dashboard/ui/components/tabs";
@@ -23,7 +24,10 @@ export function HistoryPage({ tab }: { tab?: HistoryTab }) {
       ? [{ value: "changes" as const, label: "Record Changes" }]
       : []),
     ...(can(memberData?.role, { log: ["read"] })
-      ? [{ value: "emails" as const, label: "Sent Emails" }]
+      ? [
+          { value: "emails" as const, label: "Sent Emails" },
+          { value: "follow-ups" as const, label: "Follow-ups" },
+        ]
       : []),
   ];
   const activeTab = tabs.find((t) => t.value === tab)?.value ?? tabs[0]?.value;
@@ -32,7 +36,7 @@ export function HistoryPage({ tab }: { tab?: HistoryTab }) {
     <div className="page-style">
       <PageHeader
         title="History"
-        description="Every change made to your records and every email your team has sent."
+        description="Record changes, sent emails and upcoming follow-ups in one place."
       />
 
       <Tabs
@@ -61,6 +65,9 @@ export function HistoryPage({ tab }: { tab?: HistoryTab }) {
         </TabsContent>
         <TabsContent value="emails" className="mt-0">
           <SentEmailsPage />
+        </TabsContent>
+        <TabsContent value="follow-ups" className="mt-0">
+          <FollowUpPage />
         </TabsContent>
       </Tabs>
     </div>

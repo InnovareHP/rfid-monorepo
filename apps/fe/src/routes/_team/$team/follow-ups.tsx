@@ -1,11 +1,13 @@
-import { FollowUpPage } from "@/components/follow-up/follow-up-page";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// Follow-ups moved into a History tab; old bookmarks land there.
 export const Route = createFileRoute("/_team/$team/follow-ups")({
-  component: FollowUpPage,
-  errorComponent: () => (
-    <div className="page-style">
-      <p className="text-destructive">Follow-ups could not be loaded.</p>
-    </div>
-  ),
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: "/$team/history",
+      params: { team: params.team },
+      search: { tab: "follow-ups" },
+      replace: true,
+    });
+  },
 });

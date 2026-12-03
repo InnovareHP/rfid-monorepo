@@ -1,5 +1,4 @@
 import { FollowUpCard } from "@/components/follow-up/follow-up-card";
-import { PageHeader } from "@/components/page-header";
 import { useModules } from "@/hooks/use-modules";
 import {
   followUpBucket,
@@ -88,12 +87,12 @@ export function FollowUpPage() {
   }));
 
   return (
-    <div className="page-style">
-      <div className="space-y-6">
-        <PageHeader
-          title="Follow-ups"
-          description="Every record with an open follow-up due in the next week."
-        >
+    <div className="space-y-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            Every record with an open follow-up due in the next week.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
           <Select value={moduleType} onValueChange={setModuleType}>
             <SelectTrigger className="w-full sm:w-48">
               <SelectValue placeholder="All modules" />
@@ -121,7 +120,8 @@ export function FollowUpPage() {
               ))}
             </SelectContent>
           </Select>
-        </PageHeader>
+          </div>
+        </div>
 
         {isLoading ? (
           <Spinner />
@@ -167,7 +167,6 @@ export function FollowUpPage() {
             )}
           </div>
         )}
-      </div>
     </div>
   );
 }
