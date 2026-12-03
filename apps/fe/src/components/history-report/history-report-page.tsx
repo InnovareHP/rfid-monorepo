@@ -1,5 +1,4 @@
 import { HistoryModulePicker } from "@/components/history-report/history-module-picker";
-import { PageHeader } from "@/components/page-header";
 import { useModules } from "@/hooks/use-modules";
 import { boardQueryKey } from "@/lib/helper/board-query-key";
 import {
@@ -282,12 +281,7 @@ export default function HistoryReportPage() {
 
   return (
     <>
-      <div className="page-style">
-        <PageHeader
-          title="History Check"
-          description="Audit every change made to your records - see what changed, who changed it, and undo it in one click."
-        />
-
+      <div className="space-y-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <KpiStatTile
             label="Total Changes"

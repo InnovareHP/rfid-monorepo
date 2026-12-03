@@ -1,11 +1,13 @@
-import { SentEmailsPage } from "@/components/sent-emails/sent-emails-page";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// Sent Emails moved into a History tab; old bookmarks land there.
 export const Route = createFileRoute("/_team/$team/sent-emails")({
-  component: SentEmailsPage,
-  errorComponent: () => (
-    <div className="page-style">
-      <p className="text-destructive">Sent emails could not be loaded.</p>
-    </div>
-  ),
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: "/$team/history",
+      params: { team: params.team },
+      search: { tab: "emails" },
+      replace: true,
+    });
+  },
 });

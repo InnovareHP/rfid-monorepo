@@ -1,4 +1,3 @@
-import { PageHeader } from "@/components/page-header";
 import { getSentEmails } from "@/services/email/email-service";
 import { Button } from "@dashboard/ui/components/button";
 import { Spinner } from "@dashboard/ui/components/spinner";
@@ -31,51 +30,48 @@ export function SentEmailsPage() {
   const total = data?.pages[0]?.total ?? 0;
 
   return (
-    <div className="page-style">
-      <div className="space-y-6">
-        <PageHeader
-          title="Sent Emails"
-          description={`Every CRM email your team has sent, newest first. ${total} total.`}
-        />
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Newest first. {total} total.
+      </p>
 
-        {isLoading ? (
-          <Spinner />
-        ) : emails.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No emails sent yet.</p>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-table-header">
-                  <TableHead>Sent</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>From</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {emails.map((email) => (
-                  <SentEmailRow key={email.id} email={email} />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+      {isLoading ? (
+        <Spinner />
+      ) : emails.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No emails sent yet.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-table-header">
+                <TableHead>Sent</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {emails.map((email) => (
+                <SentEmailRow key={email.id} email={email} />
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
-        {hasNextPage && (
-          <div className="flex justify-center">
-            <Button
-              variant="outline"
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-            >
-              {isFetchingNextPage ? <Spinner className="h-4 w-4" /> : null}
-              Load more
-            </Button>
-          </div>
-        )}
-      </div>
+      {hasNextPage && (
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            {isFetchingNextPage ? <Spinner className="h-4 w-4" /> : null}
+            Load more
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

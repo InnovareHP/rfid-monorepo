@@ -25,7 +25,6 @@ import {
   Megaphone,
   Plus,
   Route,
-  Send,
   SquareTerminal,
   Target,
   Upload,
@@ -127,51 +126,52 @@ export function useNavItems(
         ]
       : [];
 
+    // Analytics is a paid feature, so the entries are hidden rather than
+    // leading to a lock screen.
+    // Every analytics page is a dashboard row now, so renaming one renames
+    // the nav entry instead of leaving a hardcoded title beside it.
+    const overviewItems = canUseCustomReporting
+      ? [
+          ...navDashboards.map((dashboard) => ({
+            title: dashboard.name,
+            url: dashboardUrl(dashboard),
+            icon: dashboard.isDefault ? ChartSpline : LayoutTemplate,
+          })),
+          ...handBuiltPages,
+          {
+            title: "Liaison Performance",
+            url: `/${activeOrganizationId}/liaison-performance`,
+            icon: Target,
+          },
+          ...(canManageAnalytics
+            ? [
+                {
+                  title: "New Dashboard",
+                  url: `/${activeOrganizationId}/analytics/custom/dashboards?new=true`,
+                  icon: Plus,
+                },
+              ]
+            : []),
+        ]
+      : // Dashboards are Scale-only; a Growth organization keeps the
+        // built-in pages its plan does entitle it to.
+        canUseAdvancedAnalytics
+        ? [
+            ...handBuiltPages,
+            {
+              title: "Liaison Performance",
+              url: `/${activeOrganizationId}/liaison-performance`,
+              icon: Target,
+            },
+          ]
+        : [];
+
     return {
       navMain: [
-        {
-          title: "Overview",
-          icon: SquareTerminal,
-          // Analytics is a paid feature, so the entries are hidden rather than
-          // leading to a lock screen.
-          // Every analytics page is a dashboard row now, so renaming one renames
-          // the nav entry instead of leaving a hardcoded title beside it.
-          items: canUseCustomReporting
-            ? [
-                ...navDashboards.map((dashboard) => ({
-                  title: dashboard.name,
-                  url: dashboardUrl(dashboard),
-                  icon: dashboard.isDefault ? ChartSpline : LayoutTemplate,
-                })),
-                ...handBuiltPages,
-                {
-                  title: "Liaison Performance",
-                  url: `/${activeOrganizationId}/liaison-performance`,
-                  icon: Target,
-                },
-                ...(canManageAnalytics
-                  ? [
-                      {
-                        title: "New Dashboard",
-                        url: `/${activeOrganizationId}/analytics/custom/dashboards?new=true`,
-                        icon: Plus,
-                      },
-                    ]
-                  : []),
-              ]
-            : // Dashboards are Scale-only; a Growth organization keeps the
-              // built-in pages its plan does entitle it to.
-              canUseAdvancedAnalytics
-              ? [
-                  ...handBuiltPages,
-                  {
-                    title: "Liaison Performance",
-                    url: `/${activeOrganizationId}/liaison-performance`,
-                    icon: Target,
-                  },
-                ]
-              : [],
-        },
+        // Essentials has no analytics, and an empty group renders as a dead link.
+        ...(overviewItems.length
+          ? [{ title: "Overview", icon: SquareTerminal, items: overviewItems }]
+          : []),
         {
           title: "CRM",
           icon: Contact,
@@ -203,11 +203,6 @@ export function useNavItems(
                 title: "Follow-ups",
                 url: `/${activeOrganizationId}/follow-ups`,
                 icon: CalendarClock,
-              },
-              {
-                title: "Sent Emails",
-                url: `/${activeOrganizationId}/sent-emails`,
-                icon: Send,
               },
             ]
           : []),
@@ -256,7 +251,9 @@ export function useNavItems(
             },
           ],
         },
-        ...(can(memberData?.role, { report: ["read"] })
+        // Sent Emails is a History tab that liaisons can read without record history.
+        ...(can(memberData?.role, { report: ["read"] }) ||
+        can(memberData?.role, { log: ["read"] })
           ? [
               {
                 title: "History",
