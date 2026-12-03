@@ -1,3 +1,4 @@
+import { useEntitlement } from "@/hooks/use-entitlement";
 import {
   ExportCsvButton,
   type ExportRange,
@@ -39,6 +40,8 @@ interface RouteContext {
 export default function ReferralListPage() {
   const ctx = useRouteContext({ from: "__root__" }) as RouteContext;
   const activeOrganizationId = ctx?.activeOrganizationId ?? "";
+  const canUseAdvancedAnalytics =
+    useEntitlement(activeOrganizationId).has("advanced_analytics");
 
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [openMasterListView, setOpenMasterListView] = useState(false);
@@ -332,10 +335,13 @@ export default function ReferralListPage() {
           />
         </PageHeader>
 
-        <ReferralStatsStrip
-          dateFrom={filterMeta.boardDateFrom}
-          dateTo={filterMeta.boardDateTo}
-        />
+        {/* The strip reads the analytics API, which plans without it reject. */}
+        {canUseAdvancedAnalytics && (
+          <ReferralStatsStrip
+            dateFrom={filterMeta.boardDateFrom}
+            dateTo={filterMeta.boardDateTo}
+          />
+        )}
 
         <MasterListFilters
           columns={data?.columns ?? []}
