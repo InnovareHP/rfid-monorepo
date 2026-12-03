@@ -1289,7 +1289,7 @@ export const EditableCell = memo(function EditableCell({
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         className={cn(
-          "h-8 text-sm w-auto pr-8",
+          "h-8 text-sm pr-8",
           validationError && "border-destructive focus-visible:ring-destructive"
         )}
         autoFocus
