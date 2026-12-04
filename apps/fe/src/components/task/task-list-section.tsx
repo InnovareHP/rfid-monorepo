@@ -5,9 +5,11 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { Button } from "@dashboard/ui/components/button";
 import { cn } from "@dashboard/ui/lib/utils";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ConfirmationDialog } from "../confirmation-dialog";
 import { TaskRow } from "./task-row";
 
 const COLUMN_COUNT = 8;
@@ -20,6 +22,7 @@ type TaskListSectionProps = {
   showHeader: boolean;
   onToggleComplete: (task: TaskListItemDto) => void;
   onOpenTask: (task: TaskListItemDto) => void;
+  onDelete?: () => void;
 };
 
 export const TaskListSection = ({
@@ -29,9 +32,11 @@ export const TaskListSection = ({
   showHeader,
   onToggleComplete,
   onOpenTask,
+  onDelete,
 }: TaskListSectionProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: list.id });
   const [collapsed, setCollapsed] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [revealed, setRevealed] = useState(REVEAL_STEP);
   const [sentinel, setSentinel] = useState<HTMLTableRowElement | null>(null);
 
@@ -59,24 +64,52 @@ export const TaskListSection = ({
       {showHeader && (
         <tr className="border-b border-border bg-muted/80">
           <td colSpan={COLUMN_COUNT} className="px-3 py-2">
-            <button
-              type="button"
-              className="flex items-center gap-2"
-              onClick={() => setCollapsed((value) => !value)}
-              aria-expanded={!collapsed}
-            >
-              {collapsed ? (
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                className="flex items-center gap-2"
+                onClick={() => setCollapsed((value) => !value)}
+                aria-expanded={!collapsed}
+              >
+                {collapsed ? (
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                )}
+                <span className="text-sm font-semibold text-foreground">
+                  {list.name}
+                </span>
+                <Badge variant="outline" className="text-xs">
+                  {tasks.length}
+                </Badge>
+              </button>
+              {onDelete && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label={`Delete list ${list.name}`}
+                  title="Delete list"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
               )}
-              <span className="text-sm font-semibold text-foreground">
-                {list.name}
-              </span>
-              <Badge variant="outline" className="text-xs">
-                {tasks.length}
-              </Badge>
-            </button>
+            </div>
+            {onDelete && (
+              <ConfirmationDialog
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                title="Delete list?"
+                description={`"${list.name}" will be removed from this project.`}
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={() => {
+                  onDelete();
+                  setConfirmDelete(false);
+                }}
+              />
+            )}
           </td>
         </tr>
       )}
