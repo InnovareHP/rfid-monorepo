@@ -335,6 +335,13 @@ export class TaskService {
   }
 
   async deleteList(id: string, organizationId: string) {
+    // Archived tasks still belong to the list, so they block the delete too.
+    const taskCount = await prisma.task.count({
+      where: { listId: id, organizationId, isDeleted: false },
+    });
+    if (taskCount > 0) {
+      throw new Error("Only an empty list can be deleted");
+    }
     return prisma.taskList.update({
       where: { id, organizationId },
       data: { isDeleted: true },
