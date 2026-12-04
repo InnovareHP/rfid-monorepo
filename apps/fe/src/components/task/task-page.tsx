@@ -15,7 +15,11 @@ import {
   sortTasks,
   type TaskSort,
 } from "@/lib/helper/task-insights";
-import type { CreateTaskPayload, TaskListItemDto } from "@dashboard/shared";
+import {
+  ROLES,
+  type CreateTaskPayload,
+  type TaskListItemDto,
+} from "@dashboard/shared";
 import type { Member } from "better-auth/plugins/organization";
 import { Button } from "@dashboard/ui/components/button";
 import { Input } from "@dashboard/ui/components/input";
@@ -89,8 +93,13 @@ const TaskPage = () => {
 
   const { createTaskMutation, completeTaskMutation, reorderTaskMutation } =
     useTaskMutations();
-  const { createProjectMutation, updateProjectMutation, createListMutation } =
-    useTaskProjectMutations();
+  const {
+    createProjectMutation,
+    updateProjectMutation,
+    createListMutation,
+    deleteListMutation,
+  } = useTaskProjectMutations();
+  const isOwner = memberData?.role === ROLES.OWNER;
 
   const lists = useMemo(() => listsQuery.data ?? [], [listsQuery.data]);
   const statuses = useMemo(() => statusesQuery.data ?? [], [statusesQuery.data]);
@@ -332,6 +341,11 @@ const TaskPage = () => {
                 })
               }
               onOpenTask={openTask}
+              onDeleteList={
+                isOwner
+                  ? (listId) => deleteListMutation.mutate(listId)
+                  : undefined
+              }
             />
           </DndContext>
         )}

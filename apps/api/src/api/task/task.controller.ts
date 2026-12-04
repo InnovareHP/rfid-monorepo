@@ -1,8 +1,10 @@
+import { ROLES } from "@dashboard/shared";
 import {
   BadRequestException,
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Param,
   Patch,
@@ -174,6 +176,9 @@ export class TaskController {
   @RequirePermission({ task: ["delete"] })
   @Delete("lists/:id")
   async deleteList(@Param("id") id: string, @Session() session: MemberSession) {
+    if (session.session.memberRole !== ROLES.OWNER) {
+      throw new ForbiddenException("Only the owner can delete a list");
+    }
     try {
       return await this.taskService.deleteList(
         id,

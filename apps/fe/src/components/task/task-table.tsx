@@ -21,6 +21,7 @@ type TaskTableProps = {
   completedCount: number;
   onToggleComplete: (task: TaskListItemDto) => void;
   onOpenTask: (task: TaskListItemDto) => void;
+  onDeleteList?: (listId: string) => void;
 };
 
 const SortHeader = ({
@@ -69,6 +70,7 @@ export const TaskTable = ({
   completedCount,
   onToggleComplete,
   onOpenTask,
+  onDeleteList,
 }: TaskTableProps) => (
   <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
     <div className="overflow-x-auto">
@@ -96,17 +98,23 @@ export const TaskTable = ({
           </tr>
         </thead>
 
-        {lists.map((list) => (
-          <TaskListSection
-            key={list.id}
-            list={list}
-            tasks={tasksByList.get(list.id) ?? []}
-            draggable={!sort}
-            showHeader={lists.length > 1}
-            onToggleComplete={onToggleComplete}
-            onOpenTask={onOpenTask}
-          />
-        ))}
+        {lists.map((list) => {
+          const tasks = tasksByList.get(list.id) ?? [];
+          const deletable =
+            onDeleteList && tasks.length === 0 && !list.id.startsWith("temp-");
+          return (
+            <TaskListSection
+              key={list.id}
+              list={list}
+              tasks={tasks}
+              draggable={!sort}
+              showHeader={lists.length > 1}
+              onToggleComplete={onToggleComplete}
+              onOpenTask={onOpenTask}
+              onDelete={deletable ? () => onDeleteList(list.id) : undefined}
+            />
+          );
+        })}
       </table>
     </div>
 
